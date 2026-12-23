@@ -78,3 +78,4 @@ npm test
 - [ ] Changing a price or cost in `/admin/settings` leaves past days unchanged.
 - [ ] Data persists after a Render redeploy.
 - [ ] Test the user form on a phone (especially Mixed rows, Confirmation modal, and after-midnight Yesterday toggle).
+"# fastapilrn" 
