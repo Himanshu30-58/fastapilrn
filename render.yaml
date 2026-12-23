@@ -1,9 +1,10 @@
-# Render Blueprint for Lobby Slot Tracker
-# Note: Paid starter plans are recommended so Postgres never expires after 30 days
-# and the web service stays responsive without cold starts.
+# Render Blueprint for Lobby Slot Tracker (Free tier — no credit card required)
+# WARNING: Render's free Postgres database expires 30 days after creation (no backups).
+# To keep your data permanently for free, create a free Postgres DB on Neon (neon.tech)
+# or Supabase (supabase.com) and pass its connection string as DATABASE_URL instead.
 databases:
   - name: lobby-slot-tracker-db
-    plan: basic-256mb
+    plan: free
     region: singapore
     databaseName: lobby_slot_tracker
     user: lobby_user
@@ -13,7 +14,7 @@ services:
   - type: web
     name: lobby-slot-tracker
     runtime: node
-    plan: starter
+    plan: free
     region: singapore
     buildCommand: npm install --include=dev && npm run build
     startCommand: npm start

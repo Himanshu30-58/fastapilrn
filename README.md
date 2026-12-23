@@ -58,8 +58,9 @@ npm test
 
 1. Push this project to a GitHub repository.
 2. On [Render](https://render.com), choose **New → Blueprint** and select your repo. Render reads [`render.yaml`](./render.yaml) and provisions:
-   - A paid PostgreSQL 16 database (`lobby-slot-tracker-db`, Singapore region).
-   - A paid Node web service (`lobby-slot-tracker`, Singapore region).
+   - A free PostgreSQL 16 database (`lobby-slot-tracker-db`, Singapore region).
+   - A free Node web service (`lobby-slot-tracker`, Singapore region).
+   > **Important free-tier note:** Render's free Postgres expires **30 days after creation** (with no backups). To keep data permanently for free, create a free Postgres database on [Neon](https://neon.tech) or [Supabase](https://supabase.com) and deploy only a **New → Web Service (Free)** on Render pointing `DATABASE_URL` to that database.
 3. When prompted for env vars, set strong values for:
    - `ADMIN_PASSWORD`
    - `USER_PASSWORD`
