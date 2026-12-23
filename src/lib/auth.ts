@@ -1,0 +1,179 @@
+import type { Role } from "@prisma/client";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { createHmac, timingSafeEqual } from "crypto";
+import { prisma } from "@/lib/prisma";
+
+export const SESSION_COOKIE_NAME = "lst_session";
+const SESSION_DURATION_SECONDS = 60 * 60 * 24 * 14; // 14 days
+
+export interface SessionPayload {
+  userId: string;
+  username: string;
+  role: Role;
+  tokenVersion: number;
+  exp: number;
+}
+
+export interface AuthenticatedUser {
+  id: string;
+  username: string;
+  role: Role;
+}
+
+function getAuthSecret(): string {
+  const secret = process.env.AUTH_SECRET;
+  if (!secret || secret.length < 16) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("AUTH_SECRET environment variable must be set (min 16 chars).");
+    }
+    return "dev-only-insecure-secret-change-in-production";
+  }
+  return secret;
+}
+
+function base64UrlEncode(input: Buffer | string): string {
+  const buf = typeof input === "string" ? Buffer.from(input, "utf8") : input;
+  return buf
+    .toString("base64")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/g, "");
+}
+
+function base64UrlDecode(input: string): string {
+  const padded = input.replace(/-/g, "+").replace(/_/g, "/");
+  const padLen = (4 - (padded.length % 4)) % 4;
+  return Buffer.from(padded + "=".repeat(padLen), "base64").toString("utf8");
+}
+
+function sign(data: string): string {
+  return base64UrlEncode(
+    createHmac("sha256", getAuthSecret()).update(data).digest()
+  );
+}
+
+export function createSessionToken(user: {
+  id: string;
+  username: string;
+  role: Role;
+  tokenVersion: number;
+}): string {
+  const payload: SessionPayload = {
+    userId: user.id,
+    username: user.username,
+    role: user.role,
+    tokenVersion: user.tokenVersion,
+    exp: Math.floor(Date.now() / 1000) + SESSION_DURATION_SECONDS,
+  };
+  const encoded = base64UrlEncode(JSON.stringify(payload));
+  const signature = sign(encoded);
+  return `${encoded}.${signature}`;
+}
+
+export function verifySessionToken(token: string | undefined): SessionPayload | null {
+  if (!token) return null;
+  const parts = token.split(".");
+  if (parts.length !== 2) return null;
+  const [encoded, signature] = parts;
+  if (!encoded || !signature) return null;
+
+  const expected = sign(encoded);
+  const sigBuf = Buffer.from(signature);
+  const expBuf = Buffer.from(expected);
+  if (sigBuf.length !== expBuf.length || !timingSafeEqual(sigBuf, expBuf)) {
+    return null;
+  }
+
+  try {
+    const payload = JSON.parse(base64UrlDecode(encoded)) as SessionPayload;
+    if (
+      typeof payload.userId !== "string" ||
+      typeof payload.username !== "string" ||
+      (payload.role !== "USER" && payload.role !== "ADMIN") ||
+      typeof payload.tokenVersion !== "number" ||
+      typeof payload.exp !== "number"
+    ) {
+      return null;
+    }
+    if (payload.exp <= Math.floor(Date.now() / 1000)) {
+      return null;
+    }
+    return payload;
+  } catch {
+    return null;
+  }
+}
+
+export async function setSessionCookie(user: {
+  id: string;
+  username: string;
+  role: Role;
+  tokenVersion: number;
+}): Promise<void> {
+  const token = createSessionToken(user);
+  const cookieStore = await cookies();
+  cookieStore.set(SESSION_COOKIE_NAME, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: SESSION_DURATION_SECONDS,
+  });
+}
+
+export async function clearSessionCookie(): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.set(SESSION_COOKIE_NAME, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 0,
+  });
+}
+
+/**
+ * Verifies the session cookie signature AND cross-checks the database for
+ * current role and tokenVersion (so password resets immediately revoke old sessions).
+ */
+export async function getSessionUser(): Promise<AuthenticatedUser | null> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  const payload = verifySessionToken(token);
+  if (!payload) return null;
+
+  const user = await prisma.user.findUnique({
+    where: { id: payload.userId },
+    select: {
+      id: true,
+      username: true,
+      role: true,
+      tokenVersion: true,
+    },
+  });
+
+  if (!user) return null;
+  if (user.tokenVersion !== payload.tokenVersion) return null;
+
+  return {
+    id: user.id,
+    username: user.username,
+    role: user.role,
+  };
+}
+
+/** Server Component guard: requires a valid signed-in user (either role). */
+export async function requireUserPage(): Promise<AuthenticatedUser> {
+  const user = await getSessionUser();
+  if (!user) redirect("/login");
+  return user;
+}
+
+/** Server Component guard: strictly requires ADMIN role. */
+export async function requireAdminPage(): Promise<AuthenticatedUser> {
+  const user = await getSessionUser();
+  if (!user) redirect("/login");
+  if (user.role !== "ADMIN") redirect("/");
+  return user;
+}

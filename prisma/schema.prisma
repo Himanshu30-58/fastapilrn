@@ -1,0 +1,136 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum EntryStatus {
+  RAN
+  CANCELLED
+}
+
+enum EntryMode {
+  SOLO
+  COLAB
+}
+
+enum SlotComposition {
+  SAME
+  MIXED
+}
+
+enum RemarkStatus {
+  PENDING
+  DONE
+  REJECTED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String   @map("password_hash")
+  role         Role     @default(USER)
+  tokenVersion Int      @default(0) @map("token_version")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  entries         Entry[]  @relation("EntrySubmittedBy")
+  remarksSent     Remark[] @relation("RemarkSentBy")
+  remarksResolved Remark[] @relation("RemarkResolvedBy")
+
+  @@map("users")
+}
+
+model LobbyType {
+  id              String   @id @default(cuid())
+  code            String   @unique
+  name            String   @unique
+  defaultPrice    Int      @map("default_price")
+  ppCost          Int      @map("pp_cost")
+  maintenanceCost Int      @map("maintenance_cost")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  lobbies Lobby[]
+
+  @@map("lobby_types")
+}
+
+model Lobby {
+  id          String    @id @default(cuid())
+  code        String    @unique
+  label       String
+  sortOrder   Int       @unique @map("sort_order")
+  lobbyTypeId String    @map("lobby_type_id")
+  lobbyType   LobbyType @relation(fields: [lobbyTypeId], references: [id])
+
+  entries Entry[]
+
+  @@map("lobbies")
+}
+
+model Entry {
+  id              String          @id @default(cuid())
+  /// Calendar date in Asia/Kolkata formatted as YYYY-MM-DD
+  date            String          @db.VarChar(10)
+  lobbyId         String          @map("lobby_id")
+  status          EntryStatus     @default(RAN)
+  mode            EntryMode       @default(SOLO)
+  composition     SlotComposition @default(SAME)
+  /// Snapshot of PP cost (Rs) at the time this entry was saved
+  ppCost          Int             @map("pp_cost")
+  /// Snapshot of maintenance cost (Rs) at the time this entry was saved
+  maintenanceCost Int             @map("maintenance_cost")
+  submittedById   String          @map("submitted_by_id")
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+
+  lobby       Lobby       @relation(fields: [lobbyId], references: [id])
+  submittedBy User        @relation("EntrySubmittedBy", fields: [submittedById], references: [id])
+  slotGroups  SlotGroup[]
+  remarks     Remark[]
+
+  @@unique([date, lobbyId], name: "unique_entry_date_lobby")
+  @@index([date])
+  @@map("entries")
+}
+
+model SlotGroup {
+  id        String @id @default(cuid())
+  entryId   String @map("entry_id")
+  price     Int
+  slots     Int
+  sortOrder Int    @default(0) @map("sort_order")
+
+  entry Entry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  @@index([entryId])
+  @@map("slot_groups")
+}
+
+model Remark {
+  id           String       @id @default(cuid())
+  entryId      String       @map("entry_id")
+  userId       String       @map("user_id")
+  message      String
+  status       RemarkStatus @default(PENDING)
+  adminNote    String?      @map("admin_note")
+  createdAt    DateTime     @default(now()) @map("created_at")
+  resolvedAt   DateTime?    @map("resolved_at")
+  resolvedById String?      @map("resolved_by_id")
+
+  entry      Entry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  user       User  @relation("RemarkSentBy", fields: [userId], references: [id])
+  resolvedBy User? @relation("RemarkResolvedBy", fields: [resolvedById], references: [id])
+
+  @@index([status, createdAt])
+  @@index([entryId])
+  @@map("remarks")
+}
