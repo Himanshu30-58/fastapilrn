@@ -24,10 +24,10 @@ export function SignOutButton({ className = "" }: { className?: string }) {
       type="button"
       onClick={handleLogout}
       disabled={loading}
-      className={`inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 active:scale-[0.98] disabled:opacity-60 ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-xl border border-slate-200/90 bg-white/90 px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm transition-all duration-150 hover:border-red-200 hover:bg-red-50 hover:text-red-700 active:scale-95 disabled:opacity-60 sm:text-sm ${className}`}
     >
       <LogOut className="h-4 w-4" />
-      <span>{loading ? "Signing out…" : "Sign out"}</span>
+      <span>{loading ? "Exiting…" : "Sign out"}</span>
     </button>
   );
 }

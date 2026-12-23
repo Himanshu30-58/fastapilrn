@@ -9,7 +9,7 @@ import {
   Pencil,
   XCircle,
 } from "lucide-react";
-import { formatDateDisplay, formatDateTimeIST } from "@/lib/dates";
+import { formatDateDMY, formatDateTimeIST } from "@/lib/dates";
 import { formatSlotGroups } from "@/lib/profit";
 import {
   LobbyTypeBadge,
@@ -102,22 +102,24 @@ export function RemarksInbox({ remarks }: { remarks: AdminRemarkItem[] }) {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="animate-fade-in-up flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Remarks inbox</h1>
-          <p className="text-sm text-slate-500">
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
+            Remarks inbox
+          </h1>
+          <p className="text-sm font-medium text-slate-500">
             Review change requests, edit entries, and mark them Done or Rejected.
           </p>
         </div>
 
-        <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1">
+        <div className="inline-flex rounded-2xl bg-slate-100/90 p-1">
           <button
             type="button"
             onClick={() => setTab("PENDING")}
-            className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
+            className={`rounded-xl px-3.5 py-2 text-sm font-bold transition-all duration-200 ${
               tab === "PENDING"
-                ? "bg-indigo-600 text-white"
-                : "text-slate-600 hover:bg-slate-50"
+                ? "bg-white text-indigo-700 shadow-sm ring-1 ring-slate-200/70"
+                : "text-slate-600 hover:text-slate-900"
             }`}
           >
             Pending ({pendingRemarks.length})
@@ -125,10 +127,10 @@ export function RemarksInbox({ remarks }: { remarks: AdminRemarkItem[] }) {
           <button
             type="button"
             onClick={() => setTab("RESOLVED")}
-            className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
+            className={`rounded-xl px-3.5 py-2 text-sm font-bold transition-all duration-200 ${
               tab === "RESOLVED"
-                ? "bg-indigo-600 text-white"
-                : "text-slate-600 hover:bg-slate-50"
+                ? "bg-white text-indigo-700 shadow-sm ring-1 ring-slate-200/70"
+                : "text-slate-600 hover:text-slate-900"
             }`}
           >
             Resolved ({resolvedRemarks.length})
@@ -153,20 +155,26 @@ export function RemarksInbox({ remarks }: { remarks: AdminRemarkItem[] }) {
           {displayed.map((r) => (
             <article
               key={r.id}
-              className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm"
+              className={`card-lift animate-fade-in-up rounded-2xl border bg-white p-4 shadow-sm ${
+                r.status === "PENDING"
+                  ? "border-amber-200/90 border-l-4 border-l-amber-500"
+                  : r.status === "DONE"
+                  ? "border-slate-200/80 border-l-4 border-l-emerald-500"
+                  : "border-slate-200/80 border-l-4 border-l-red-400"
+              }`}
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <RemarkStatusBadge status={r.status} />
                   <Link
                     href={`/admin?date=${r.entry.date}`}
-                    className="font-semibold text-slate-900 hover:text-indigo-700 hover:underline"
+                    className="font-bold tabular-nums text-slate-900 hover:text-indigo-700 hover:underline"
                   >
-                    {formatDateDisplay(r.entry.date)} · {r.entry.lobbyLabel}
+                    {formatDateDMY(r.entry.date)} · {r.entry.lobbyLabel}
                   </Link>
                   <LobbyTypeBadge typeName={r.entry.typeName} />
                 </div>
-                <span className="text-xs text-slate-400">
+                <span className="text-xs tabular-nums text-slate-400">
                   Sent {formatDateTimeIST(r.createdAt)}
                 </span>
               </div>
@@ -290,7 +298,7 @@ export function RemarksInbox({ remarks }: { remarks: AdminRemarkItem[] }) {
         }
         subtitle={
           resolveTarget
-            ? `${formatDateDisplay(resolveTarget.remark.entry.date)} · ${resolveTarget.remark.entry.lobbyLabel} (${resolveTarget.remark.entry.typeName})`
+            ? `${formatDateDMY(resolveTarget.remark.entry.date)} · ${resolveTarget.remark.entry.lobbyLabel} (${resolveTarget.remark.entry.typeName})`
             : undefined
         }
       >

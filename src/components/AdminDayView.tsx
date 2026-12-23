@@ -8,12 +8,16 @@ import {
   ChevronRight,
   MessageSquareWarning,
   Pencil,
+  TrendingDown,
+  TrendingUp,
+  Wallet,
 } from "lucide-react";
 import type { AdminLobbyRow } from "@/lib/queries";
 import type { DayProfitSummary } from "@/lib/profit";
 import { formatRupees, formatSlotGroups } from "@/lib/profit";
-import { formatDateDisplay, shiftDateString } from "@/lib/dates";
+import { formatDateDisplay, formatDateDMY, shiftDateString } from "@/lib/dates";
 import { LobbyTypeBadge, ProfitText } from "@/components/Badges";
+import { DatePickerDMY } from "@/components/DatePickerDMY";
 import {
   AdminEditEntryModal,
   type EditableEntryData,
@@ -61,45 +65,65 @@ export function AdminDayView({
   }
 
   const totalIsLoss = summary.totalShare < 0;
+  const fillPct = rows.length
+    ? Math.round((summary.filledCount / rows.length) * 100)
+    : 0;
+  const costRatio =
+    summary.totalCollection > 0
+      ? Math.min(
+          100,
+          Math.round((summary.totalCost / summary.totalCollection) * 100)
+        )
+      : summary.totalCost > 0
+      ? 100
+      : 0;
 
   return (
     <div className="space-y-5">
       {/* Date Picker Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="animate-fade-in-up flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Day view</h1>
-          <p className="text-sm text-slate-500">{formatDateDisplay(date)}</p>
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
+            Day view
+          </h1>
+          <p className="text-sm font-medium text-slate-500">
+            {formatDateDisplay(date)}
+          </p>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={() => goToDate(shiftDateString(date, -1))}
             aria-label="Previous day"
-            className="flex h-[42px] w-[42px] items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+            className="flex h-[42px] w-[42px] items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 active:scale-95"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
-          <input
-            type="date"
-            aria-label="Select date"
+
+          <DatePickerDMY
             value={date}
-            onChange={(e) => goToDate(e.target.value)}
-            className="min-h-[42px] rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            today={todayIST}
+            onChange={goToDate}
+            compact
+            ariaLabel="Select admin day view date (DD/MM/YY)"
+            className="w-[186px]"
           />
+
           <button
             type="button"
             onClick={() => goToDate(shiftDateString(date, 1))}
             aria-label="Next day"
-            className="flex h-[42px] w-[42px] items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+            className="flex h-[42px] w-[42px] items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 active:scale-95"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
+
           {date !== todayIST && (
             <button
               type="button"
               onClick={() => goToDate(todayIST)}
-              className="min-h-[42px] rounded-xl border border-indigo-200 bg-indigo-50 px-3 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+              className="min-h-[42px] rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-3.5 text-xs font-bold text-white shadow-sm transition hover:shadow-md active:scale-95"
             >
               Today
             </button>
@@ -111,91 +135,133 @@ export function AdminDayView({
       {pendingRemarksTotal > 0 && (
         <Link
           href="/admin/remarks"
-          className="flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 transition hover:bg-amber-100/80"
+          className="animate-fade-in-up card-lift flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 via-orange-50 to-amber-50 px-4 py-3 text-sm text-amber-900 shadow-sm"
         >
           <div className="flex items-center gap-2.5">
-            <MessageSquareWarning className="h-5 w-5 shrink-0 text-amber-600" />
+            <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white shadow-sm">
+              <MessageSquareWarning className="h-4 w-4" />
+            </span>
             <span>
               <strong>{pendingRemarksTotal}</strong> pending{" "}
               {pendingRemarksTotal === 1 ? "remark needs" : "remarks need"} review
             </span>
           </div>
-          <span className="text-xs font-semibold text-amber-800 underline underline-offset-2">
-            Open inbox
+          <span className="rounded-lg bg-amber-500/15 px-2.5 py-1 text-xs font-bold text-amber-800">
+            Open inbox →
           </span>
         </Link>
       )}
 
-      {/* Day's Total Share Summary Cards */}
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {/* Living Summary Hero Grid */}
+      <section
+        className="animate-fade-in-up grid grid-cols-2 gap-3 sm:grid-cols-4"
+        style={{ animationDelay: "50ms" }}
+      >
         <div
-          className={`col-span-2 rounded-2xl border p-4 shadow-sm sm:col-span-1 ${
+          className={`animate-shimmer col-span-2 rounded-3xl p-5 text-white shadow-lg sm:col-span-1 ${
             totalIsLoss
-              ? "border-red-200 bg-red-50/70"
-              : "border-emerald-200 bg-emerald-50/60"
+              ? "animate-gradient bg-gradient-to-br from-red-600 via-rose-600 to-red-700 shadow-red-500/25"
+              : summary.totalShare > 0
+              ? "animate-gradient bg-gradient-to-br from-emerald-600 via-teal-600 to-emerald-700 shadow-emerald-500/25"
+              : "bg-gradient-to-br from-slate-700 via-slate-800 to-slate-900 shadow-slate-500/20"
           }`}
         >
-          <p
-            className={`text-xs font-semibold uppercase tracking-wide ${
-              totalIsLoss ? "text-red-700" : "text-emerald-800"
-            }`}
-          >
-            Day&apos;s total share
+          <div className="flex items-center justify-between">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-white/80">
+              Day&apos;s total share
+            </p>
+            {totalIsLoss ? (
+              <TrendingDown className="h-4 w-4 text-red-100" />
+            ) : (
+              <TrendingUp className="h-4 w-4 text-emerald-100" />
+            )}
+          </div>
+          <p className="mt-2 text-3xl font-extrabold tabular-nums tracking-tight">
+            {formatRupees(summary.totalShare, { withSymbol: true })}
           </p>
-          <p className="mt-1 text-2xl font-extrabold">
-            <ProfitText amount={summary.totalShare} />
+          <p className="mt-1 text-xs font-medium text-white/75">
+            {formatDateDMY(date)}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <div className="glass-card card-lift rounded-3xl border border-white/80 p-4 shadow-sm">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
             Lobbies filled
           </p>
-          <p className="mt-1 text-xl font-bold tabular-nums text-slate-900">
-            {summary.filledCount} / {rows.length}
+          <p className="mt-1.5 text-2xl font-extrabold tabular-nums text-slate-900">
+            {summary.filledCount}{" "}
+            <span className="text-base font-semibold text-slate-400">
+              / {rows.length}
+            </span>
           </p>
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+            <div
+              style={{ width: `${fillPct}%` }}
+              className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500 transition-all duration-500"
+            />
+          </div>
           {summary.cancelledCount > 0 && (
-            <p className="mt-0.5 text-xs font-medium text-red-600">
+            <p className="mt-1.5 text-xs font-semibold text-red-600">
               {summary.cancelledCount} cancelled
             </p>
           )}
         </div>
 
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Collection
-          </p>
-          <p className="mt-1 text-xl font-bold tabular-nums text-slate-900">
+        <div className="glass-card card-lift rounded-3xl border border-white/80 p-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              Collection
+            </p>
+            <Wallet className="h-3.5 w-3.5 text-indigo-500" />
+          </div>
+          <p className="mt-1.5 text-2xl font-extrabold tabular-nums text-slate-900">
             {formatRupees(summary.totalCollection, { withSymbol: true })}
+          </p>
+          <p className="mt-1.5 text-[11px] font-medium text-slate-500">
+            Total gross collected
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <div className="glass-card card-lift rounded-3xl border border-white/80 p-4 shadow-sm">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
             Total cost
           </p>
-          <p className="mt-1 text-xl font-bold tabular-nums text-slate-900">
+          <p className="mt-1.5 text-2xl font-extrabold tabular-nums text-slate-900">
             {formatRupees(summary.totalCost, { withSymbol: true })}
+          </p>
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+            <div
+              style={{ width: `${costRatio}%` }}
+              className={`h-full rounded-full transition-all duration-500 ${
+                costRatio > 95 ? "bg-red-500" : "bg-amber-500"
+              }`}
+            />
+          </div>
+          <p className="mt-1 text-[11px] font-medium text-slate-500 tabular-nums">
+            {costRatio}% of collection
           </p>
         </div>
       </section>
 
       {/* Desktop Table */}
-      <section className="hidden overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm md:block">
+      <section
+        className="glass-card animate-fade-in-up hidden overflow-hidden rounded-3xl border border-white/80 shadow-sm md:block"
+        style={{ animationDelay: "100ms" }}
+      >
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                <th className="px-4 py-3">Time</th>
-                <th className="px-3 py-3">Type</th>
-                <th className="px-3 py-3">Mode</th>
-                <th className="px-3 py-3">Slots × Price</th>
-                <th className="px-3 py-3 text-right">Collection</th>
-                <th className="px-3 py-3 text-right">PP</th>
-                <th className="px-3 py-3 text-right">Maint.</th>
-                <th className="px-3 py-3 text-right">Profit</th>
-                <th className="px-3 py-3 text-right">Your Share</th>
-                <th className="px-3 py-3 text-right">Edit</th>
+              <tr className="border-b border-slate-200/80 bg-slate-50/90 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <th className="px-4 py-3.5">Time</th>
+                <th className="px-3 py-3.5">Type</th>
+                <th className="px-3 py-3.5">Mode</th>
+                <th className="px-3 py-3.5">Slots × Price</th>
+                <th className="px-3 py-3.5 text-right">Collection</th>
+                <th className="px-3 py-3.5 text-right">PP</th>
+                <th className="px-3 py-3.5 text-right">Maint.</th>
+                <th className="px-3 py-3.5 text-right">Profit</th>
+                <th className="px-3 py-3.5 text-right">Your Share</th>
+                <th className="px-3 py-3.5 text-right">Edit</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -204,13 +270,13 @@ export function AdminDayView({
                 if (!e) {
                   return (
                     <tr key={row.lobbyId} className="text-slate-400">
-                      <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-600">
+                      <td className="whitespace-nowrap px-4 py-3.5 font-semibold text-slate-600">
                         {row.label}
                       </td>
-                      <td className="px-3 py-3">
+                      <td className="px-3 py-3.5">
                         <LobbyTypeBadge typeName={row.typeName} />
                       </td>
-                      <td colSpan={8} className="px-3 py-3 text-xs italic">
+                      <td colSpan={8} className="px-3 py-3.5 text-xs italic">
                         Not filled — counts as ₹0
                       </td>
                     </tr>
@@ -220,30 +286,32 @@ export function AdminDayView({
                 return (
                   <tr
                     key={row.lobbyId}
-                    className={
-                      e.status === "CANCELLED" ? "bg-red-50/30" : "hover:bg-slate-50/70"
-                    }
+                    className={`transition-colors ${
+                      e.status === "CANCELLED"
+                        ? "bg-red-50/40 hover:bg-red-50/70"
+                        : "hover:bg-indigo-50/40"
+                    }`}
                   >
-                    <td className="whitespace-nowrap px-4 py-3 font-semibold text-slate-900">
+                    <td className="whitespace-nowrap px-4 py-3.5 font-bold text-slate-900">
                       <div className="flex items-center gap-1.5">
                         <span>{row.label}</span>
                         {e.pendingRemarksCount > 0 && (
                           <Link
                             href="/admin/remarks"
                             title="Pending remark"
-                            className="inline-flex items-center rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800"
+                            className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 ring-1 ring-amber-200"
                           >
                             {e.pendingRemarksCount} rem
                           </Link>
                         )}
                       </div>
                     </td>
-                    <td className="px-3 py-3">
+                    <td className="px-3 py-3.5">
                       <LobbyTypeBadge typeName={row.typeName} />
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3">
+                    <td className="whitespace-nowrap px-3 py-3.5">
                       <span
-                        className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+                        className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
                           e.mode === "COLAB"
                             ? "bg-amber-100 text-amber-800"
                             : "bg-slate-100 text-slate-700"
@@ -252,37 +320,37 @@ export function AdminDayView({
                         {e.mode === "COLAB" ? "Colab" : "Solo"}
                       </span>
                     </td>
-                    <td className="px-3 py-3 tabular-nums">
+                    <td className="px-3 py-3.5 tabular-nums">
                       {e.status === "CANCELLED" ? (
-                        <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">
+                        <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-bold text-red-700">
                           Cancelled
                         </span>
                       ) : (
-                        <span className="text-slate-800">
+                        <span className="font-medium text-slate-800">
                           {formatSlotGroups(e.slotGroups)}
                         </span>
                       )}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-slate-800">
+                    <td className="whitespace-nowrap px-3 py-3.5 text-right font-medium tabular-nums text-slate-800">
                       {formatRupees(e.collection)}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-slate-600">
+                    <td className="whitespace-nowrap px-3 py-3.5 text-right tabular-nums text-slate-600">
                       {formatRupees(e.ppCost)}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-slate-600">
+                    <td className="whitespace-nowrap px-3 py-3.5 text-right tabular-nums text-slate-600">
                       {formatRupees(e.maintenanceCost)}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3 text-right">
+                    <td className="whitespace-nowrap px-3 py-3.5 text-right">
                       <ProfitText amount={e.lobbyProfit} withSymbol={false} />
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3 text-right">
+                    <td className="whitespace-nowrap px-3 py-3.5 text-right">
                       <ProfitText amount={e.share} withSymbol={true} />
                     </td>
-                    <td className="px-3 py-3 text-right">
+                    <td className="px-3 py-3.5 text-right">
                       <button
                         type="button"
                         onClick={() => openEdit(row)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                        className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 active:scale-95"
                       >
                         <Pencil className="h-3 w-3" />
                         Edit
@@ -298,19 +366,21 @@ export function AdminDayView({
 
       {/* Mobile Cards */}
       <section className="space-y-2.5 md:hidden">
-        {rows.map((row) => {
+        {rows.map((row, idx) => {
           const e = row.entry;
           if (!e) {
             return (
               <div
                 key={row.lobbyId}
-                className="flex items-center justify-between rounded-2xl border border-dashed border-slate-300 bg-white/70 px-4 py-3 text-sm"
+                className="flex items-center justify-between rounded-2xl border border-dashed border-slate-300 bg-white/75 px-4 py-3.5 text-sm"
               >
                 <div className="flex items-center gap-2">
-                  <span className="font-semibold text-slate-600">{row.label}</span>
+                  <span className="font-bold text-slate-600">{row.label}</span>
                   <LobbyTypeBadge typeName={row.typeName} />
                 </div>
-                <span className="text-xs text-slate-400">Not filled</span>
+                <span className="text-xs font-medium text-slate-400">
+                  Not filled
+                </span>
               </div>
             );
           }
@@ -318,19 +388,24 @@ export function AdminDayView({
           return (
             <article
               key={row.lobbyId}
-              className={`rounded-2xl border bg-white p-4 shadow-sm ${
+              style={{ animationDelay: `${idx * 35}ms` }}
+              className={`card-lift animate-fade-in-up rounded-2xl border bg-white p-4 shadow-sm ${
                 e.status === "CANCELLED"
-                  ? "border-red-200 bg-red-50/20"
-                  : "border-slate-200/80"
+                  ? "border-red-200 border-l-4 border-l-red-500"
+                  : e.share < 0
+                  ? "border-red-200/80 border-l-4 border-l-rose-500"
+                  : "border-slate-200/80 border-l-4 border-l-emerald-500"
               }`}
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="font-bold text-slate-900">{row.label}</span>
+                    <span className="font-extrabold text-slate-900">
+                      {row.label}
+                    </span>
                     <LobbyTypeBadge typeName={row.typeName} />
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
                         e.mode === "COLAB"
                           ? "bg-amber-100 text-amber-800"
                           : "bg-slate-100 text-slate-700"
@@ -339,12 +414,12 @@ export function AdminDayView({
                       {e.mode === "COLAB" ? "Colab" : "Solo"}
                     </span>
                     {e.status === "CANCELLED" && (
-                      <span className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700">
+                      <span className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-700">
                         Cancelled
                       </span>
                     )}
                   </div>
-                  <p className="mt-1 text-xs tabular-nums text-slate-600">
+                  <p className="mt-1 text-xs font-medium tabular-nums text-slate-600">
                     {e.status === "CANCELLED"
                       ? "No slots collected"
                       : formatSlotGroups(e.slotGroups, true)}
@@ -352,7 +427,7 @@ export function AdminDayView({
                 </div>
 
                 <div className="text-right">
-                  <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                     Your share
                   </p>
                   <p className="text-lg leading-tight">
@@ -361,44 +436,44 @@ export function AdminDayView({
                 </div>
               </div>
 
-              <div className="mt-3 grid grid-cols-4 gap-2 border-t border-slate-100 pt-2.5 text-center text-xs">
+              <div className="mt-3 grid grid-cols-4 gap-2 rounded-xl bg-slate-50/90 px-2 py-2 text-center text-xs">
                 <div>
-                  <span className="block text-[10px] uppercase text-slate-400">
+                  <span className="block text-[10px] font-semibold uppercase text-slate-400">
                     Coll.
                   </span>
-                  <span className="font-semibold tabular-nums text-slate-800">
+                  <span className="font-bold tabular-nums text-slate-800">
                     {formatRupees(e.collection)}
                   </span>
                 </div>
                 <div>
-                  <span className="block text-[10px] uppercase text-slate-400">
+                  <span className="block text-[10px] font-semibold uppercase text-slate-400">
                     PP
                   </span>
-                  <span className="font-semibold tabular-nums text-slate-700">
+                  <span className="font-bold tabular-nums text-slate-700">
                     {formatRupees(e.ppCost)}
                   </span>
                 </div>
                 <div>
-                  <span className="block text-[10px] uppercase text-slate-400">
+                  <span className="block text-[10px] font-semibold uppercase text-slate-400">
                     Maint.
                   </span>
-                  <span className="font-semibold tabular-nums text-slate-700">
+                  <span className="font-bold tabular-nums text-slate-700">
                     {formatRupees(e.maintenanceCost)}
                   </span>
                 </div>
                 <div>
-                  <span className="block text-[10px] uppercase text-slate-400">
+                  <span className="block text-[10px] font-semibold uppercase text-slate-400">
                     Profit
                   </span>
                   <ProfitText amount={e.lobbyProfit} withSymbol={false} />
                 </div>
               </div>
 
-              <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2">
+              <div className="mt-2.5 flex items-center justify-between pt-1">
                 {e.pendingRemarksCount > 0 ? (
                   <Link
                     href="/admin/remarks"
-                    className="text-xs font-semibold text-amber-700 underline underline-offset-2"
+                    className="rounded-lg bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800 ring-1 ring-amber-200"
                   >
                     {e.pendingRemarksCount} pending remark
                   </Link>
@@ -408,7 +483,7 @@ export function AdminDayView({
                 <button
                   type="button"
                   onClick={() => openEdit(row)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700"
+                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm active:scale-95"
                 >
                   <Pencil className="h-3 w-3" />
                   Edit

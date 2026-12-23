@@ -1,6 +1,7 @@
 /**
  * Calendar date helpers locked strictly to India Standard Time (Asia/Kolkata).
  * All dates stored in PostgreSQL and passed in URLs use YYYY-MM-DD format.
+ * User-facing display uses DD/MM/YY consistently regardless of browser locale.
  */
 
 export const IST_TIMEZONE = "Asia/Kolkata";
@@ -19,24 +20,13 @@ const istHourFormatter = new Intl.DateTimeFormat("en-GB", {
   hourCycle: "h23",
 });
 
-const istDisplayDateFormatter = new Intl.DateTimeFormat("en-IN", {
+const istWeekdayFormatter = new Intl.DateTimeFormat("en-IN", {
   timeZone: "UTC",
   weekday: "short",
-  day: "numeric",
-  month: "short",
-  year: "numeric",
 });
 
-const istDisplayShortFormatter = new Intl.DateTimeFormat("en-IN", {
-  timeZone: "UTC",
-  day: "numeric",
-  month: "short",
-});
-
-const istDateTimeFormatter = new Intl.DateTimeFormat("en-IN", {
+const istTimeFormatter = new Intl.DateTimeFormat("en-IN", {
   timeZone: IST_TIMEZONE,
-  day: "numeric",
-  month: "short",
   hour: "numeric",
   minute: "2-digit",
   hour12: true,
@@ -88,22 +78,30 @@ export function getYesterdayIST(now: Date = new Date()): string {
   return shiftDateString(getTodayIST(now), -1);
 }
 
-/** Formats YYYY-MM-DD as "Wed, 23 Dec 2026". */
+/** Formats YYYY-MM-DD strictly as DD/MM/YY (e.g. "23/12/26"). */
+export function formatDateDMY(dateStr: string): string {
+  if (!isValidDateString(dateStr)) return dateStr;
+  const [y, m, d] = dateStr.split("-");
+  return `${d}/${m}/${y.slice(-2)}`;
+}
+
+/** Formats YYYY-MM-DD as "Wed, 23/12/26". */
 export function formatDateDisplay(dateStr: string): string {
   if (!isValidDateString(dateStr)) return dateStr;
   const [y, m, d] = dateStr.split("-").map(Number);
-  return istDisplayDateFormatter.format(new Date(Date.UTC(y, m - 1, d)));
+  const weekday = istWeekdayFormatter.format(new Date(Date.UTC(y, m - 1, d)));
+  return `${weekday}, ${formatDateDMY(dateStr)}`;
 }
 
-/** Formats YYYY-MM-DD as "23 Dec". */
+/** Formats YYYY-MM-DD as "23/12/26". */
 export function formatDateShort(dateStr: string): string {
-  if (!isValidDateString(dateStr)) return dateStr;
-  const [y, m, d] = dateStr.split("-").map(Number);
-  return istDisplayShortFormatter.format(new Date(Date.UTC(y, m - 1, d)));
+  return formatDateDMY(dateStr);
 }
 
-/** Formats a UTC timestamp in IST as "23 Dec, 10:45 pm". */
+/** Formats a UTC timestamp in IST as "23/12/26, 10:45 pm". */
 export function formatDateTimeIST(value: Date | string): string {
   const dt = typeof value === "string" ? new Date(value) : value;
-  return istDateTimeFormatter.format(dt);
+  const datePart = istDateFormatter.format(dt);
+  const timePart = istTimeFormatter.format(dt);
+  return `${formatDateDMY(datePart)}, ${timePart}`;
 }

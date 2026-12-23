@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, Loader2, Plus, Trash2 } from "lucide-react";
 import { calculateEntryProfit, formatRupees } from "@/lib/profit";
+import { formatDateDMY } from "@/lib/dates";
 import { MAX_SLOTS_PER_LOBBY } from "@/lib/validation";
 import { Modal } from "@/components/Modal";
 import { ProfitText } from "@/components/Badges";
@@ -160,7 +161,9 @@ export function AdminEditEntryModal({
       onClose={() => !saving && onClose()}
       title={entry?.resolveRemarkId ? "Edit entry & mark Done" : "Edit lobby entry"}
       subtitle={
-        entry ? `${entry.date} · ${entry.lobbyLabel} (${entry.typeName})` : undefined
+        entry
+          ? `${formatDateDMY(entry.date)} · ${entry.lobbyLabel} (${entry.typeName})`
+          : undefined
       }
       maxWidthClass="max-w-lg"
     >
@@ -365,7 +368,13 @@ export function AdminEditEntryModal({
 
           {/* Live profit preview using saved snapshotted PP and maintenance */}
           {preview && (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs">
+            <div
+              className={`rounded-2xl border px-3.5 py-3 text-xs transition-colors ${
+                preview.share < 0
+                  ? "border-red-200 bg-red-50/70"
+                  : "border-emerald-200 bg-emerald-50/60"
+              }`}
+            >
               <div className="flex flex-wrap items-center justify-between gap-2 text-slate-600">
                 <span>
                   Saved costs: PP {formatRupees(entry.ppCost, { withSymbol: true })} + Maint{" "}

@@ -13,7 +13,7 @@ export default async function AdminLayout({
   const pendingCount = await getPendingRemarksCount();
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-20 md:pb-12">
+    <div className="min-h-screen pb-24 md:pb-12">
       <AdminNav username={admin.username} pendingRemarksCount={pendingCount} />
       <main className="mx-auto max-w-6xl px-4 pt-5">{children}</main>
     </div>

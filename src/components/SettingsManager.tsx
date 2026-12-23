@@ -227,9 +227,11 @@ export function SettingsManager({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-bold text-slate-900">Settings</h1>
-        <p className="text-sm text-slate-500">
+      <div className="animate-fade-in-up">
+        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
+          Settings
+        </h1>
+        <p className="text-sm font-medium text-slate-500">
           Update future prices and costs, or reset passwords.{" "}
           <strong className="text-slate-700">
             Old days keep the exact figures they were saved with.
@@ -256,7 +258,13 @@ export function SettingsManager({
             return (
               <div
                 key={lt.id}
-                className="flex flex-col rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm"
+                className={`card-lift glass-card animate-fade-in-up flex flex-col rounded-3xl border border-white/80 p-5 shadow-sm ${
+                  lt.code === "2K"
+                    ? "border-t-4 border-t-purple-500"
+                    : lt.code === "1K"
+                    ? "border-t-4 border-t-indigo-500"
+                    : "border-t-4 border-t-slate-400"
+                }`}
               >
                 <div className="mb-3 flex items-center justify-between">
                   <LobbyTypeBadge typeName={lt.name} />
@@ -342,12 +350,24 @@ export function SettingsManager({
                   </div>
                 </div>
 
-                <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
-                  Break-even at ₹{priceNum}:{" "}
-                  <strong className="tabular-nums text-slate-900">
-                    {breakEven} {breakEven === 1 ? "slot" : "slots"}
-                  </strong>
-                </p>
+                <div className="mt-3 space-y-1.5 rounded-xl bg-slate-50/90 px-3 py-2.5 text-xs text-slate-600">
+                  <div className="flex items-center justify-between">
+                    <span>Break-even at ₹{priceNum}</span>
+                    <strong className="tabular-nums text-slate-900">
+                      {breakEven} / 20 slots
+                    </strong>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                    <div
+                      style={{
+                        width: `${Math.min(100, Math.round((breakEven / 20) * 100))}%`,
+                      }}
+                      className={`h-full rounded-full transition-all duration-300 ${
+                        breakEven > 20 ? "bg-red-500" : "bg-indigo-500"
+                      }`}
+                    />
+                  </div>
+                </div>
 
                 {notice && (
                   <div
