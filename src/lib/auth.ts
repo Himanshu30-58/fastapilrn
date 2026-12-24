@@ -5,13 +5,15 @@ import { createHmac, timingSafeEqual } from "crypto";
 import { prisma } from "@/lib/prisma";
 
 export const SESSION_COOKIE_NAME = "lst_session";
-const SESSION_DURATION_SECONDS = 60 * 60 * 24 * 14; // 14 days
+const SESSION_DURATION_SECONDS = 60 * 60 * 24 * 14; // 14 days absolute max
+export const INACTIVITY_TIMEOUT_SECONDS = 5 * 60; // 5 minutes idle timeout
 
 export interface SessionPayload {
   userId: string;
   username: string;
   role: Role;
   tokenVersion: number;
+  lastActivity: number;
   exp: number;
 }
 
@@ -53,25 +55,33 @@ function sign(data: string): string {
   );
 }
 
-export function createSessionToken(user: {
-  id: string;
-  username: string;
-  role: Role;
-  tokenVersion: number;
-}): string {
+export function createSessionToken(
+  user: {
+    id: string;
+    username: string;
+    role: Role;
+    tokenVersion: number;
+  },
+  options?: { nowSeconds?: number; exp?: number }
+): string {
+  const now = options?.nowSeconds ?? Math.floor(Date.now() / 1000);
   const payload: SessionPayload = {
     userId: user.id,
     username: user.username,
     role: user.role,
     tokenVersion: user.tokenVersion,
-    exp: Math.floor(Date.now() / 1000) + SESSION_DURATION_SECONDS,
+    lastActivity: now,
+    exp: options?.exp ?? now + SESSION_DURATION_SECONDS,
   };
   const encoded = base64UrlEncode(JSON.stringify(payload));
   const signature = sign(encoded);
   return `${encoded}.${signature}`;
 }
 
-export function verifySessionToken(token: string | undefined): SessionPayload | null {
+export function verifySessionToken(
+  token: string | undefined,
+  nowSeconds?: number
+): SessionPayload | null {
   if (!token) return null;
   const parts = token.split(".");
   if (parts.length !== 2) return null;
@@ -92,33 +102,43 @@ export function verifySessionToken(token: string | undefined): SessionPayload | 
       typeof payload.username !== "string" ||
       (payload.role !== "USER" && payload.role !== "ADMIN") ||
       typeof payload.tokenVersion !== "number" ||
+      typeof payload.lastActivity !== "number" ||
       typeof payload.exp !== "number"
     ) {
       return null;
     }
-    if (payload.exp <= Math.floor(Date.now() / 1000)) {
+
+    const now = nowSeconds ?? Math.floor(Date.now() / 1000);
+    if (payload.exp <= now) {
       return null;
     }
+    if (now - payload.lastActivity > INACTIVITY_TIMEOUT_SECONDS) {
+      return null;
+    }
+
     return payload;
   } catch {
     return null;
   }
 }
 
-export async function setSessionCookie(user: {
-  id: string;
-  username: string;
-  role: Role;
-  tokenVersion: number;
-}): Promise<void> {
-  const token = createSessionToken(user);
+export async function setSessionCookie(
+  user: {
+    id: string;
+    username: string;
+    role: Role;
+    tokenVersion: number;
+  },
+  options?: { exp?: number }
+): Promise<void> {
+  const token = createSessionToken(user, options);
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: SESSION_DURATION_SECONDS,
+    maxAge: INACTIVITY_TIMEOUT_SECONDS,
   });
 }
 
@@ -134,10 +154,14 @@ export async function clearSessionCookie(): Promise<void> {
 }
 
 /**
- * Verifies the session cookie signature AND cross-checks the database for
- * current role and tokenVersion (so password resets immediately revoke old sessions).
+ * Verifies signature, inactivity timeout (5 min), AND cross-checks the database
+ * for current role and tokenVersion (so password resets immediately revoke old sessions).
  */
-export async function getSessionUser(): Promise<AuthenticatedUser | null> {
+export async function getSessionUserWithMeta(): Promise<{
+  user: AuthenticatedUser;
+  tokenVersion: number;
+  exp: number;
+} | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   const payload = verifySessionToken(token);
@@ -157,10 +181,19 @@ export async function getSessionUser(): Promise<AuthenticatedUser | null> {
   if (user.tokenVersion !== payload.tokenVersion) return null;
 
   return {
-    id: user.id,
-    username: user.username,
-    role: user.role,
+    user: {
+      id: user.id,
+      username: user.username,
+      role: user.role,
+    },
+    tokenVersion: user.tokenVersion,
+    exp: payload.exp,
   };
+}
+
+export async function getSessionUser(): Promise<AuthenticatedUser | null> {
+  const meta = await getSessionUserWithMeta();
+  return meta ? meta.user : null;
 }
 
 /** Server Component guard: requires a valid signed-in user (either role). */

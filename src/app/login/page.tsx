@@ -1,15 +1,22 @@
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { LoginForm } from "@/components/LoginForm";
-import { LayoutGrid, Sparkles } from "lucide-react";
+import { Clock, LayoutGrid, Sparkles } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
-export default async function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ reason?: string }>;
+}) {
   const user = await getSessionUser();
   if (user) {
     redirect(user.role === "ADMIN" ? "/admin" : "/");
   }
+
+  const params = await searchParams;
+  const signedOutForIdle = params.reason === "idle";
 
   return (
     <main className="relative flex min-h-screen flex-col items-center justify-center px-4 py-10">
@@ -31,6 +38,18 @@ export default async function LoginPage() {
         </div>
 
         <div className="glass-card rounded-3xl border border-white/15 p-6 shadow-2xl shadow-black/80">
+          {signedOutForIdle && (
+            <div
+              role="status"
+              className="animate-pop-in mb-4 flex items-start gap-2.5 rounded-2xl border border-amber-400/35 bg-amber-500/15 px-3.5 py-2.5 text-xs font-medium text-amber-200"
+            >
+              <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+              <span>
+                You were automatically signed out after{" "}
+                <strong className="text-white">5 minutes</strong> of inactivity.
+              </span>
+            </div>
+          )}
           <LoginForm />
         </div>
 

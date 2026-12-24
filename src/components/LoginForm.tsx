@@ -38,6 +38,12 @@ export function LoginForm() {
         setError(data.error || "Sign in failed.");
         return;
       }
+      try {
+        window.localStorage.setItem("lst_last_activity", String(Date.now()));
+        window.localStorage.removeItem("lst_idle_logout_at");
+      } catch {
+        // ignore storage errors
+      }
       router.push(data.redirectTo || "/");
       router.refresh();
     } catch {

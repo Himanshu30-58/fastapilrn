@@ -8,6 +8,7 @@ import {
 } from "@/lib/dates";
 import { getUserDayData } from "@/lib/queries";
 import { UserDashboard } from "@/components/UserDashboard";
+import { InactivityGuard } from "@/components/InactivityGuard";
 
 export const dynamic = "force-dynamic";
 
@@ -35,13 +36,16 @@ export default async function HomePage({
   const initialLobbies = await getUserDayData(initialDate);
 
   return (
-    <UserDashboard
-      username={user.username}
-      todayIST={todayIST}
-      yesterdayIST={yesterdayIST}
-      showAfterMidnightHint={afterMidnight}
-      initialDate={initialDate}
-      initialLobbies={initialLobbies}
-    />
+    <>
+      <InactivityGuard />
+      <UserDashboard
+        username={user.username}
+        todayIST={todayIST}
+        yesterdayIST={yesterdayIST}
+        showAfterMidnightHint={afterMidnight}
+        initialDate={initialDate}
+        initialLobbies={initialLobbies}
+      />
+    </>
   );
 }
