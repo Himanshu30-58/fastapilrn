@@ -228,12 +228,12 @@ export function SettingsManager({
   return (
     <div className="space-y-6">
       <div className="animate-fade-in-up">
-        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
+        <h1 className="text-2xl font-extrabold tracking-tight text-white">
           Settings
         </h1>
-        <p className="text-sm font-medium text-slate-500">
+        <p className="text-sm font-medium text-zinc-400">
           Update future prices and costs, or reset passwords.{" "}
-          <strong className="text-slate-700">
+          <strong className="text-zinc-200">
             Old days keep the exact figures they were saved with.
           </strong>
         </p>
@@ -241,7 +241,7 @@ export function SettingsManager({
 
       {/* Lobby Types Pricing & Costs */}
       <section className="space-y-3">
-        <h2 className="text-base font-bold text-slate-900">
+        <h2 className="text-base font-bold text-zinc-200">
           Lobby prices, PP &amp; maintenance
         </h2>
 
@@ -258,18 +258,21 @@ export function SettingsManager({
             return (
               <div
                 key={lt.id}
-                className={`card-lift glass-card animate-fade-in-up flex flex-col rounded-3xl border border-white/80 p-5 shadow-sm ${
+                className={`card-lift glass-card animate-fade-in-up flex flex-col rounded-3xl border border-t-4 p-5 shadow-xl shadow-black/50 ${
                   lt.code === "2K"
-                    ? "border-t-4 border-t-purple-500"
+                    ? "border-t-fuchsia-500"
                     : lt.code === "1K"
-                    ? "border-t-4 border-t-indigo-500"
-                    : "border-t-4 border-t-slate-400"
+                    ? "border-t-indigo-500"
+                    : "border-t-zinc-500"
                 }`}
               >
                 <div className="mb-3 flex items-center justify-between">
                   <LobbyTypeBadge typeName={lt.name} />
-                  <span className="text-xs font-medium text-slate-500 tabular-nums">
-                    Total cost: {formatRupees(totalCost, { withSymbol: true })}
+                  <span className="text-xs font-medium tabular-nums text-zinc-400">
+                    Total cost:{" "}
+                    <strong className="text-zinc-200">
+                      {formatRupees(totalCost, { withSymbol: true })}
+                    </strong>
                   </span>
                 </div>
 
@@ -277,7 +280,7 @@ export function SettingsManager({
                   <div>
                     <label
                       htmlFor={`price-${lt.id}`}
-                      className="mb-1 block text-xs font-semibold text-slate-600"
+                      className="mb-1 block text-xs font-semibold text-zinc-400"
                     >
                       Default price per slot (Rs)
                     </label>
@@ -294,14 +297,14 @@ export function SettingsManager({
                           [lt.id]: { ...prev[lt.id], defaultPrice: e.target.value },
                         }))
                       }
-                      className="min-h-[42px] w-full rounded-xl border border-slate-300 px-3 text-sm font-semibold tabular-nums focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                      className="dark-input min-h-[42px] w-full rounded-xl border px-3 text-sm font-bold tabular-nums"
                     />
                   </div>
 
                   <div>
                     <label
                       htmlFor={`pp-${lt.id}`}
-                      className="mb-1 block text-xs font-semibold text-slate-600"
+                      className="mb-1 block text-xs font-semibold text-zinc-400"
                     >
                       PP cost (Rs)
                     </label>
@@ -318,14 +321,14 @@ export function SettingsManager({
                           [lt.id]: { ...prev[lt.id], ppCost: e.target.value },
                         }))
                       }
-                      className="min-h-[42px] w-full rounded-xl border border-slate-300 px-3 text-sm font-semibold tabular-nums focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                      className="dark-input min-h-[42px] w-full rounded-xl border px-3 text-sm font-bold tabular-nums"
                     />
                   </div>
 
                   <div>
                     <label
                       htmlFor={`maint-${lt.id}`}
-                      className="mb-1 block text-xs font-semibold text-slate-600"
+                      className="mb-1 block text-xs font-semibold text-zinc-400"
                     >
                       Maintenance cost (Rs)
                     </label>
@@ -345,25 +348,25 @@ export function SettingsManager({
                           },
                         }))
                       }
-                      className="min-h-[42px] w-full rounded-xl border border-slate-300 px-3 text-sm font-semibold tabular-nums focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                      className="dark-input min-h-[42px] w-full rounded-xl border px-3 text-sm font-bold tabular-nums"
                     />
                   </div>
                 </div>
 
-                <div className="mt-3 space-y-1.5 rounded-xl bg-slate-50/90 px-3 py-2.5 text-xs text-slate-600">
+                <div className="mt-3 space-y-1.5 rounded-xl border border-white/[0.06] bg-black/40 px-3 py-2.5 text-xs text-zinc-400">
                   <div className="flex items-center justify-between">
                     <span>Break-even at ₹{priceNum}</span>
-                    <strong className="tabular-nums text-slate-900">
+                    <strong className="tabular-nums text-white">
                       {breakEven} / 20 slots
                     </strong>
                   </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
                     <div
                       style={{
                         width: `${Math.min(100, Math.round((breakEven / 20) * 100))}%`,
                       }}
                       className={`h-full rounded-full transition-all duration-300 ${
-                        breakEven > 20 ? "bg-red-500" : "bg-indigo-500"
+                        breakEven > 20 ? "bg-rose-500" : "bg-indigo-400"
                       }`}
                     />
                   </div>
@@ -371,16 +374,16 @@ export function SettingsManager({
 
                 {notice && (
                   <div
-                    className={`mt-3 flex items-start gap-1.5 rounded-lg px-2.5 py-2 text-xs ${
+                    className={`mt-3 flex items-start gap-1.5 rounded-xl border px-2.5 py-2 text-xs ${
                       notice.kind === "ok"
-                        ? "bg-emerald-50 text-emerald-700"
-                        : "bg-red-50 text-red-700"
+                        ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-200"
+                        : "border-rose-500/35 bg-rose-500/15 text-rose-200"
                     }`}
                   >
                     {notice.kind === "ok" ? (
-                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
                     ) : (
-                      <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                      <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-400" />
                     )}
                     <span>{notice.text}</span>
                   </div>
@@ -390,7 +393,7 @@ export function SettingsManager({
                   type="button"
                   disabled={savingId === lt.id}
                   onClick={() => saveLobbyType(lt)}
-                  className="mt-4 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
+                  className="mt-4 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-r from-indigo-500 to-violet-600 px-4 py-2 text-sm font-bold text-white shadow-md shadow-indigo-500/25 transition hover:shadow-indigo-400/40 disabled:opacity-60"
                 >
                   {savingId === lt.id ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -407,15 +410,17 @@ export function SettingsManager({
 
       {/* Password Management */}
       <section className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
-          <div className="mb-3 flex items-center gap-2">
-            <KeyRound className="h-5 w-5 text-indigo-600" />
+        <div className="glass-card rounded-3xl border p-5 shadow-xl shadow-black/50">
+          <div className="mb-3 flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-300 ring-1 ring-indigo-400/30">
+              <KeyRound className="h-4 w-4" />
+            </div>
             <div>
-              <h2 className="text-base font-bold text-slate-900">
+              <h2 className="text-base font-bold text-white">
                 Reset user password
               </h2>
-              <p className="text-xs text-slate-500">
-                Account: <strong>{userUsername ?? "user"}</strong>
+              <p className="text-xs text-zinc-400">
+                Account: <strong className="text-zinc-200">{userUsername ?? "user"}</strong>
               </p>
             </div>
           </div>
@@ -423,16 +428,16 @@ export function SettingsManager({
           <form onSubmit={handleResetUserPassword} className="space-y-3">
             {userPwNotice && (
               <div
-                className={`flex items-start gap-2 rounded-xl px-3 py-2 text-xs ${
+                className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-xs ${
                   userPwNotice.kind === "ok"
-                    ? "border border-emerald-200 bg-emerald-50 text-emerald-700"
-                    : "border border-red-200 bg-red-50 text-red-700"
+                    ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-200"
+                    : "border-rose-500/35 bg-rose-500/15 text-rose-200"
                 }`}
               >
                 {userPwNotice.kind === "ok" ? (
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
                 ) : (
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
                 )}
                 <span>{userPwNotice.text}</span>
               </div>
@@ -441,7 +446,7 @@ export function SettingsManager({
             <div>
               <label
                 htmlFor="new-user-pw"
-                className="mb-1 block text-xs font-semibold text-slate-600"
+                className="mb-1 block text-xs font-semibold text-zinc-400"
               >
                 New password (min 8 chars)
               </label>
@@ -452,14 +457,14 @@ export function SettingsManager({
                 required
                 value={newUserPassword}
                 onChange={(e) => setNewUserPassword(e.target.value)}
-                className="min-h-[42px] w-full rounded-xl border border-slate-300 px-3 text-sm"
+                className="dark-input min-h-[42px] w-full rounded-xl border px-3 text-sm"
               />
             </div>
 
             <div>
               <label
                 htmlFor="confirm-user-pw"
-                className="mb-1 block text-xs font-semibold text-slate-600"
+                className="mb-1 block text-xs font-semibold text-zinc-400"
               >
                 Confirm new password
               </label>
@@ -470,14 +475,14 @@ export function SettingsManager({
                 required
                 value={confirmUserPassword}
                 onChange={(e) => setConfirmUserPassword(e.target.value)}
-                className="min-h-[42px] w-full rounded-xl border border-slate-300 px-3 text-sm"
+                className="dark-input min-h-[42px] w-full rounded-xl border px-3 text-sm"
               />
             </div>
 
             <button
               type="submit"
               disabled={resettingUser}
-              className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+              className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl bg-white px-4 py-2 text-sm font-bold text-black transition hover:bg-zinc-200 disabled:opacity-60"
             >
               {resettingUser && <Loader2 className="h-4 w-4 animate-spin" />}
               <span>Reset User Password</span>
@@ -485,14 +490,16 @@ export function SettingsManager({
           </form>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
-          <div className="mb-3 flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5 text-indigo-600" />
+        <div className="glass-card rounded-3xl border p-5 shadow-xl shadow-black/50">
+          <div className="mb-3 flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30">
+              <ShieldCheck className="h-4 w-4" />
+            </div>
             <div>
-              <h2 className="text-base font-bold text-slate-900">
+              <h2 className="text-base font-bold text-white">
                 Change admin password
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-zinc-400">
                 Update your own login password
               </p>
             </div>
@@ -501,16 +508,16 @@ export function SettingsManager({
           <form onSubmit={handleChangeAdminPassword} className="space-y-3">
             {adminPwNotice && (
               <div
-                className={`flex items-start gap-2 rounded-xl px-3 py-2 text-xs ${
+                className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-xs ${
                   adminPwNotice.kind === "ok"
-                    ? "border border-emerald-200 bg-emerald-50 text-emerald-700"
-                    : "border border-red-200 bg-red-50 text-red-700"
+                    ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-200"
+                    : "border-rose-500/35 bg-rose-500/15 text-rose-200"
                 }`}
               >
                 {adminPwNotice.kind === "ok" ? (
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
                 ) : (
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
                 )}
                 <span>{adminPwNotice.text}</span>
               </div>
@@ -519,7 +526,7 @@ export function SettingsManager({
             <div>
               <label
                 htmlFor="current-admin-pw"
-                className="mb-1 block text-xs font-semibold text-slate-600"
+                className="mb-1 block text-xs font-semibold text-zinc-400"
               >
                 Current password
               </label>
@@ -529,14 +536,14 @@ export function SettingsManager({
                 required
                 value={currentAdminPassword}
                 onChange={(e) => setCurrentAdminPassword(e.target.value)}
-                className="min-h-[42px] w-full rounded-xl border border-slate-300 px-3 text-sm"
+                className="dark-input min-h-[42px] w-full rounded-xl border px-3 text-sm"
               />
             </div>
 
             <div>
               <label
                 htmlFor="new-admin-pw"
-                className="mb-1 block text-xs font-semibold text-slate-600"
+                className="mb-1 block text-xs font-semibold text-zinc-400"
               >
                 New password (min 8 chars)
               </label>
@@ -547,14 +554,14 @@ export function SettingsManager({
                 required
                 value={newAdminPassword}
                 onChange={(e) => setNewAdminPassword(e.target.value)}
-                className="min-h-[42px] w-full rounded-xl border border-slate-300 px-3 text-sm"
+                className="dark-input min-h-[42px] w-full rounded-xl border px-3 text-sm"
               />
             </div>
 
             <div>
               <label
                 htmlFor="confirm-admin-pw"
-                className="mb-1 block text-xs font-semibold text-slate-600"
+                className="mb-1 block text-xs font-semibold text-zinc-400"
               >
                 Confirm new password
               </label>
@@ -565,14 +572,14 @@ export function SettingsManager({
                 required
                 value={confirmAdminPassword}
                 onChange={(e) => setConfirmAdminPassword(e.target.value)}
-                className="min-h-[42px] w-full rounded-xl border border-slate-300 px-3 text-sm"
+                className="dark-input min-h-[42px] w-full rounded-xl border px-3 text-sm"
               />
             </div>
 
             <button
               type="submit"
               disabled={changingAdminPw}
-              className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-60"
+              className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/[0.08] px-4 py-2 text-sm font-bold text-white transition hover:bg-white/15 disabled:opacity-60"
             >
               {changingAdminPw && <Loader2 className="h-4 w-4 animate-spin" />}
               <span>Update Admin Password</span>

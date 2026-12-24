@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { SnowField } from "@/components/SnowField";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#4f46e5",
+  themeColor: "#050507",
 };
 
 export default function RootLayout({
@@ -18,8 +19,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
-      <body className="min-h-screen">{children}</body>
+    <html lang="en" className="dark">
+      <body className="relative min-h-screen bg-[#040406] text-zinc-100 selection:bg-indigo-500/40 selection:text-white">
+        <SnowField />
+        <div className="relative z-10">{children}</div>
+      </body>
     </html>
   );
 }

@@ -457,22 +457,22 @@ export function UserDashboard({
 
   return (
     <div className="min-h-screen pb-14">
-      {/* Frosted glass sticky header */}
-      <header className="glass-header sticky top-0 z-30 border-b border-slate-200/70">
+      {/* Frosted obsidian sticky header */}
+      <header className="glass-header sticky top-0 z-30 border-b border-white/[0.08]">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-3">
-            <div className="animate-shimmer flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25">
+            <div className="animate-shimmer flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-500/30 ring-1 ring-white/20">
               <LayoutGrid className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="text-base font-extrabold leading-tight tracking-tight text-slate-900">
+              <h1 className="text-base font-extrabold leading-tight tracking-tight text-white">
                 Lobby Slot Tracker
               </h1>
-              <div className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
-                <span className="inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              <div className="mt-0.5 flex items-center gap-1.5 text-xs text-zinc-400">
+                <span className="inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.9)]" />
                 <span>{username}</span>
                 {liveTimeIST && (
-                  <span className="text-slate-400">· {liveTimeIST} IST</span>
+                  <span className="text-zinc-500">· {liveTimeIST} IST</span>
                 )}
               </div>
             </div>
@@ -484,16 +484,16 @@ export function UserDashboard({
       <main className="mx-auto max-w-2xl space-y-5 px-4 pt-5">
         {/* After-midnight IST helper */}
         {showAfterMidnightHint && date === todayIST && (
-          <div className="animate-fade-in-up flex items-start gap-3 rounded-2xl border border-indigo-200/90 bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-3.5 text-sm text-white shadow-lg shadow-indigo-500/20">
-            <Moon className="mt-0.5 h-5 w-5 shrink-0 text-indigo-100" />
+          <div className="animate-fade-in-up flex items-start gap-3 rounded-2xl border border-indigo-400/30 bg-gradient-to-r from-indigo-500/25 to-violet-500/25 px-4 py-3.5 text-sm text-indigo-100 shadow-lg shadow-indigo-950/50 backdrop-blur">
+            <Moon className="mt-0.5 h-5 w-5 shrink-0 text-indigo-300" />
             <div>
-              <p className="font-bold">Filling the 11 pm–1 am lobby?</p>
-              <p className="mt-0.5 text-indigo-100">
+              <p className="font-bold text-white">Filling the 11 pm–1 am lobby?</p>
+              <p className="mt-0.5 text-indigo-200/90">
                 That lobby belongs to the day it started ({formatDateDMY(yesterdayIST)}).{" "}
                 <button
                   type="button"
                   onClick={() => loadDate(yesterdayIST)}
-                  className="font-bold underline decoration-2 underline-offset-2 hover:text-white"
+                  className="font-bold text-white underline decoration-indigo-300 decoration-2 underline-offset-2 hover:text-indigo-200"
                 >
                   Switch to Yesterday
                 </button>
@@ -502,23 +502,23 @@ export function UserDashboard({
           </div>
         )}
 
-        {/* Living Date + Day Progress Hero Card */}
-        <section className="glass-card animate-fade-in-up rounded-3xl border border-white/80 p-4 shadow-lg shadow-indigo-950/[0.04] sm:p-5">
+        {/* Date + Progress Hero Card */}
+        <section className="glass-card animate-fade-in-up rounded-3xl border p-4 shadow-xl shadow-black/50 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label
               htmlFor="entry-date"
-              className="text-xs font-bold uppercase tracking-wider text-slate-500"
+              className="text-xs font-bold uppercase tracking-wider text-zinc-400"
             >
               Active Date (IST)
             </label>
-            <div className="flex items-center gap-1.5 rounded-full bg-slate-100/90 p-1">
+            <div className="flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1">
               <button
                 type="button"
                 onClick={() => loadDate(todayIST)}
                 className={`rounded-full px-3.5 py-1 text-xs font-bold transition-all duration-200 ${
                   date === todayIST
-                    ? "bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm"
-                    : "text-slate-600 hover:text-slate-900"
+                    ? "bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/30"
+                    : "text-zinc-400 hover:text-white"
                 }`}
               >
                 Today
@@ -528,8 +528,8 @@ export function UserDashboard({
                 onClick={() => loadDate(yesterdayIST)}
                 className={`rounded-full px-3.5 py-1 text-xs font-bold transition-all duration-200 ${
                   date === yesterdayIST
-                    ? "bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm"
-                    : "text-slate-600 hover:text-slate-900"
+                    ? "bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/30"
+                    : "text-zinc-400 hover:text-white"
                 }`}
               >
                 Yesterday
@@ -547,26 +547,26 @@ export function UserDashboard({
               className="flex-1"
             />
             {loadingDay && (
-              <Loader2 className="h-5 w-5 animate-spin text-indigo-600" />
+              <Loader2 className="h-5 w-5 animate-spin text-indigo-400" />
             )}
           </div>
 
           {/* Animated 8-lobby completion progress bar */}
           <div className="mt-4 space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-700">
+              <span className="font-semibold text-zinc-300">
                 {formatDateDisplay(date)}
               </span>
-              <span className="font-bold tabular-nums text-indigo-700">
+              <span className="font-bold tabular-nums text-indigo-300">
                 {filledCount} / {lobbies.length} filled ({progressPct}%)
               </span>
             </div>
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
               <div
                 style={{ width: `${progressPct}%` }}
                 className={`h-full rounded-full transition-all duration-500 ease-out ${
                   allFilledForDate
-                    ? "bg-gradient-to-r from-emerald-500 to-teal-500"
+                    ? "bg-gradient-to-r from-emerald-500 to-teal-400 shadow-[0_0_12px_rgba(16,185,129,0.5)]"
                     : "animate-gradient bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500"
                 }`}
               />
@@ -589,12 +589,12 @@ export function UserDashboard({
                     onClick={() => jumpToLobby(l)}
                     className={`h-2.5 rounded-full transition-all duration-200 ${
                       isCancelled
-                        ? "bg-red-400"
+                        ? "bg-rose-500"
                         : isFilled
-                        ? "bg-emerald-500"
+                        ? "bg-emerald-400"
                         : isSelected
-                        ? "bg-indigo-600 ring-2 ring-indigo-300 ring-offset-1"
-                        : "bg-slate-200 hover:bg-indigo-300"
+                        ? "bg-indigo-400 ring-2 ring-indigo-400/40 ring-offset-1 ring-offset-[#0c0c12]"
+                        : "bg-white/15 hover:bg-indigo-400/60"
                     }`}
                   />
                 );
@@ -607,9 +607,9 @@ export function UserDashboard({
         {successMsg && (
           <div
             role="status"
-            className="animate-pop-in flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/95 px-4 py-3 text-sm font-medium text-emerald-800 shadow-sm"
+            className="animate-pop-in flex items-start gap-2.5 rounded-2xl border border-emerald-500/30 bg-emerald-500/15 px-4 py-3 text-sm font-medium text-emerald-200 backdrop-blur"
           >
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
             <span>{successMsg}</span>
           </div>
         )}
@@ -617,9 +617,9 @@ export function UserDashboard({
         {formError && (
           <div
             role="alert"
-            className="animate-pop-in flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50/95 px-4 py-3 text-sm font-medium text-red-700 shadow-sm"
+            className="animate-pop-in flex items-start gap-2.5 rounded-2xl border border-rose-500/35 bg-rose-500/15 px-4 py-3 text-sm font-medium text-rose-200 backdrop-blur"
           >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
             <span>{formError}</span>
           </div>
         )}
@@ -627,15 +627,15 @@ export function UserDashboard({
         {/* Entry Form Card */}
         <section
           ref={formRef}
-          className="glass-card animate-fade-in-up scroll-mt-20 rounded-3xl border border-white/80 p-5 shadow-lg shadow-indigo-950/[0.04]"
+          className="glass-card animate-fade-in-up scroll-mt-20 rounded-3xl border p-5 shadow-xl shadow-black/50"
           style={{ animationDelay: "60ms" }}
         >
           <div className="mb-5 flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-lg font-extrabold tracking-tight text-slate-900">
+              <h2 className="text-lg font-extrabold tracking-tight text-white">
                 Record a lobby
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-zinc-400">
                 One entry per lobby · saved securely for {formatDateDMY(date)}
               </p>
             </div>
@@ -643,14 +643,14 @@ export function UserDashboard({
           </div>
 
           {allFilledForDate ? (
-            <div className="animate-pop-in rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-teal-50 px-5 py-7 text-center">
-              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500 text-white shadow-lg shadow-emerald-500/30">
+            <div className="animate-pop-in rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-5 py-7 text-center">
+              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-500/30">
                 <Sparkles className="h-6 w-6" />
               </div>
-              <p className="text-base font-extrabold text-emerald-950">
+              <p className="text-base font-extrabold text-emerald-200">
                 All 8 lobbies complete for {formatDateDMY(date)}!
               </p>
-              <p className="mt-1 text-sm text-emerald-700">
+              <p className="mt-1 text-sm text-emerald-300/80">
                 Need a correction? Tap Remark on any lobby below.
               </p>
             </div>
@@ -660,7 +660,7 @@ export function UserDashboard({
               <div>
                 <label
                   htmlFor="lobby-select"
-                  className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-600"
+                  className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-zinc-400"
                 >
                   Lobby time
                 </label>
@@ -668,7 +668,7 @@ export function UserDashboard({
                   id="lobby-select"
                   value={lobbyId}
                   onChange={(e) => handleLobbyChange(e.target.value)}
-                  className="min-h-[50px] w-full rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 font-semibold text-slate-900 shadow-sm transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  className="dark-input min-h-[50px] w-full rounded-2xl border px-3.5 py-2.5 font-semibold transition"
                 >
                   {lobbies.map((l) => (
                     <option
@@ -685,17 +685,17 @@ export function UserDashboard({
 
               {/* Did it run? */}
               <div>
-                <span className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-600">
+                <span className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-zinc-400">
                   Did it run?
                 </span>
-                <div className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-100/90 p-1">
+                <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-white/10 bg-white/[0.04] p-1">
                   <button
                     type="button"
                     onClick={() => setRan(true)}
                     className={`min-h-[44px] rounded-xl text-sm font-bold transition-all duration-200 active:scale-[0.98] ${
                       ran
-                        ? "bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25"
-                        : "text-slate-600 hover:text-slate-900"
+                        ? "bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-500/30"
+                        : "text-zinc-400 hover:text-white"
                     }`}
                   >
                     Yes
@@ -705,15 +705,15 @@ export function UserDashboard({
                     onClick={() => setRan(false)}
                     className={`min-h-[44px] rounded-xl text-sm font-bold transition-all duration-200 active:scale-[0.98] ${
                       !ran
-                        ? "bg-gradient-to-r from-red-600 to-rose-600 text-white shadow-md shadow-red-500/25"
-                        : "text-slate-600 hover:text-slate-900"
+                        ? "bg-gradient-to-r from-rose-600 to-red-600 text-white shadow-lg shadow-rose-500/30"
+                        : "text-zinc-400 hover:text-white"
                     }`}
                   >
                     No (Cancelled)
                   </button>
                 </div>
                 {!ran && (
-                  <p className="animate-pop-in mt-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-medium text-red-700">
+                  <p className="animate-pop-in mt-2 rounded-xl border border-rose-500/30 bg-rose-500/15 px-3.5 py-2 text-xs font-medium text-rose-200">
                     Cancelled lobbies are saved with no slots.
                   </p>
                 )}
@@ -721,17 +721,17 @@ export function UserDashboard({
 
               {/* Solo or Colab */}
               <div>
-                <span className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-600">
+                <span className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-zinc-400">
                   Solo or Colab
                 </span>
-                <div className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-100/90 p-1">
+                <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-white/10 bg-white/[0.04] p-1">
                   <button
                     type="button"
                     onClick={() => setMode("SOLO")}
                     className={`min-h-[44px] rounded-xl text-sm font-bold transition-all duration-200 active:scale-[0.98] ${
                       mode === "SOLO"
-                        ? "bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25"
-                        : "text-slate-600 hover:text-slate-900"
+                        ? "bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-500/30"
+                        : "text-zinc-400 hover:text-white"
                     }`}
                   >
                     Solo
@@ -741,8 +741,8 @@ export function UserDashboard({
                     onClick={() => setMode("COLAB")}
                     className={`min-h-[44px] rounded-xl text-sm font-bold transition-all duration-200 active:scale-[0.98] ${
                       mode === "COLAB"
-                        ? "bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-md shadow-amber-500/25"
-                        : "text-slate-600 hover:text-slate-900"
+                        ? "bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-lg shadow-amber-500/30"
+                        : "text-zinc-400 hover:text-white"
                     }`}
                   >
                     Colab
@@ -754,17 +754,17 @@ export function UserDashboard({
               {ran && (
                 <div className="animate-fade-in-up space-y-4">
                   <div>
-                    <span className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-600">
+                    <span className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-zinc-400">
                       Slot composition
                     </span>
-                    <div className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-100/90 p-1">
+                    <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-white/10 bg-white/[0.04] p-1">
                       <button
                         type="button"
                         onClick={() => setComposition("SAME")}
                         className={`min-h-[44px] rounded-xl text-sm font-bold transition-all duration-200 active:scale-[0.98] ${
                           composition === "SAME"
-                            ? "bg-white text-indigo-700 shadow-sm ring-1 ring-slate-200/80"
-                            : "text-slate-600 hover:text-slate-900"
+                            ? "bg-white/15 text-white ring-1 ring-white/20"
+                            : "text-zinc-400 hover:text-white"
                         }`}
                       >
                         Same
@@ -774,8 +774,8 @@ export function UserDashboard({
                         onClick={() => setComposition("MIXED")}
                         className={`min-h-[44px] rounded-xl text-sm font-bold transition-all duration-200 active:scale-[0.98] ${
                           composition === "MIXED"
-                            ? "bg-white text-indigo-700 shadow-sm ring-1 ring-slate-200/80"
-                            : "text-slate-600 hover:text-slate-900"
+                            ? "bg-white/15 text-white ring-1 ring-white/20"
+                            : "text-zinc-400 hover:text-white"
                         }`}
                       >
                         Mixed
@@ -784,11 +784,11 @@ export function UserDashboard({
                   </div>
 
                   {composition === "SAME" ? (
-                    <div className="animate-pop-in grid grid-cols-2 gap-3 rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50/60 via-white to-slate-50/60 p-4">
+                    <div className="animate-pop-in grid grid-cols-2 gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
                       <div>
                         <label
                           htmlFor="same-slots"
-                          className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-600"
+                          className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-zinc-400"
                         >
                           Slots sold
                         </label>
@@ -802,9 +802,9 @@ export function UserDashboard({
                           required
                           value={sameSlots}
                           onChange={(e) => setSameSlots(e.target.value)}
-                          className="min-h-[52px] w-full rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-center text-xl font-extrabold tabular-nums text-slate-900 shadow-sm transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                          className="dark-input min-h-[52px] w-full rounded-2xl border px-3 py-2.5 text-center text-xl font-extrabold tabular-nums transition"
                         />
-                        <p className="mt-1.5 text-center text-[11px] font-medium text-slate-500">
+                        <p className="mt-1.5 text-center text-[11px] font-medium text-zinc-500">
                           Max {MAX_SLOTS_PER_LOBBY} slots
                         </p>
                       </div>
@@ -812,7 +812,7 @@ export function UserDashboard({
                       <div>
                         <label
                           htmlFor="same-price"
-                          className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-600"
+                          className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-zinc-400"
                         >
                           Price per slot (Rs)
                         </label>
@@ -825,37 +825,37 @@ export function UserDashboard({
                           required
                           value={samePrice}
                           onChange={(e) => setSamePrice(e.target.value)}
-                          className="min-h-[52px] w-full rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-center text-xl font-extrabold tabular-nums text-slate-900 shadow-sm transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                          className="dark-input min-h-[52px] w-full rounded-2xl border px-3 py-2.5 text-center text-xl font-extrabold tabular-nums transition"
                         />
-                        <p className="mt-1.5 text-center text-[11px] font-medium text-slate-500">
+                        <p className="mt-1.5 text-center text-[11px] font-medium text-zinc-500">
                           Default ₹{selectedLobby?.defaultPrice ?? 45}
                         </p>
                       </div>
                     </div>
                   ) : (
-                    <div className="animate-pop-in space-y-3 rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50/60 via-white to-slate-50/60 p-4">
+                    <div className="animate-pop-in space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold uppercase tracking-wide text-slate-600">
+                          <span className="text-xs font-bold uppercase tracking-wide text-zinc-400">
                             Price &amp; slot rows
                           </span>
                           <span
                             className={`rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums transition-colors ${
                               mixedTotalSlots > MAX_SLOTS_PER_LOBBY
-                                ? "bg-red-100 text-red-700"
-                                : "bg-indigo-100 text-indigo-700"
+                                ? "bg-rose-500/20 text-rose-300 ring-1 ring-rose-500/40"
+                                : "bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-400/30"
                             }`}
                           >
                             {mixedTotalSlots} / {MAX_SLOTS_PER_LOBBY} slots
                           </span>
                         </div>
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200/70">
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
                           <div
                             style={{ width: `${mixedPct}%` }}
                             className={`h-full rounded-full transition-all duration-300 ${
                               mixedTotalSlots > MAX_SLOTS_PER_LOBBY
-                                ? "bg-red-500"
-                                : "bg-indigo-600"
+                                ? "bg-rose-500"
+                                : "bg-indigo-400"
                             }`}
                           />
                         </div>
@@ -865,12 +865,12 @@ export function UserDashboard({
                         {mixedRows.map((row, idx) => (
                           <div
                             key={row.id}
-                            className="animate-pop-in flex items-end gap-2 rounded-2xl border border-slate-200/80 bg-white p-2.5 shadow-sm"
+                            className="animate-pop-in flex items-end gap-2 rounded-2xl border border-white/10 bg-black/40 p-2.5"
                           >
                             <div className="flex-1">
                               <label
                                 htmlFor={`mix-price-${row.id}`}
-                                className="mb-1 block text-[11px] font-semibold text-slate-500"
+                                className="mb-1 block text-[11px] font-semibold text-zinc-400"
                               >
                                 Price (Rs)
                               </label>
@@ -886,13 +886,13 @@ export function UserDashboard({
                                 onChange={(e) =>
                                   updateMixedRow(row.id, "price", e.target.value)
                                 }
-                                className="min-h-[44px] w-full rounded-xl border border-slate-200 px-3 py-2 text-center font-bold tabular-nums text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                                className="dark-input min-h-[44px] w-full rounded-xl border px-3 py-2 text-center font-bold tabular-nums"
                               />
                             </div>
                             <div className="flex-1">
                               <label
                                 htmlFor={`mix-slots-${row.id}`}
-                                className="mb-1 block text-[11px] font-semibold text-slate-500"
+                                className="mb-1 block text-[11px] font-semibold text-zinc-400"
                               >
                                 Slots
                               </label>
@@ -909,7 +909,7 @@ export function UserDashboard({
                                 onChange={(e) =>
                                   updateMixedRow(row.id, "slots", e.target.value)
                                 }
-                                className="min-h-[44px] w-full rounded-xl border border-slate-200 px-3 py-2 text-center font-bold tabular-nums text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                                className="dark-input min-h-[44px] w-full rounded-xl border px-3 py-2 text-center font-bold tabular-nums"
                               />
                             </div>
                             {mixedRows.length > 1 && (
@@ -917,7 +917,7 @@ export function UserDashboard({
                                 type="button"
                                 onClick={() => removeMixedRow(row.id)}
                                 aria-label={`Remove row ${idx + 1}`}
-                                className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-600 transition hover:bg-red-100 active:scale-95"
+                                className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-xl border border-rose-500/30 bg-rose-500/15 text-rose-300 transition hover:bg-rose-500/25 active:scale-95"
                               >
                                 <Trash2 className="h-4 w-4" />
                               </button>
@@ -929,7 +929,7 @@ export function UserDashboard({
                       <button
                         type="button"
                         onClick={addMixedRow}
-                        className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-indigo-300 bg-white px-3 py-2 text-sm font-bold text-indigo-700 transition hover:border-indigo-400 hover:bg-indigo-50 active:scale-[0.99]"
+                        className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-indigo-400/40 bg-indigo-500/10 px-3 py-2 text-sm font-bold text-indigo-300 transition hover:border-indigo-400/70 hover:bg-indigo-500/20 active:scale-[0.99]"
                       >
                         <Plus className="h-4 w-4" />
                         Add more
@@ -942,7 +942,7 @@ export function UserDashboard({
               <button
                 type="submit"
                 disabled={Boolean(selectedLobby?.entry)}
-                className="animate-shimmer flex min-h-[52px] w-full items-center justify-center rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-indigo-600 px-4 py-3 text-base font-bold text-white shadow-lg shadow-indigo-500/25 transition-all duration-200 hover:shadow-indigo-500/40 active:scale-[0.98] disabled:opacity-50"
+                className="animate-shimmer flex min-h-[52px] w-full items-center justify-center rounded-2xl bg-gradient-to-r from-indigo-500 via-violet-500 to-indigo-500 px-4 py-3 text-base font-bold text-white shadow-lg shadow-indigo-500/30 transition-all duration-200 hover:shadow-indigo-400/45 active:scale-[0.98] disabled:opacity-50"
               >
                 Review &amp; Submit
               </button>
@@ -956,10 +956,10 @@ export function UserDashboard({
           style={{ animationDelay: "120ms" }}
         >
           <div className="flex items-center justify-between px-1">
-            <h2 className="text-lg font-extrabold tracking-tight text-slate-900">
+            <h2 className="text-lg font-extrabold tracking-tight text-white">
               My filled lobbies
             </h2>
-            <span className="rounded-full bg-white px-3 py-1 text-xs font-bold tabular-nums text-slate-600 shadow-sm ring-1 ring-slate-200/80">
+            <span className="rounded-full border border-white/10 bg-white/[0.06] px-3 py-1 text-xs font-bold tabular-nums text-zinc-300">
               {filledCount} / {lobbies.length} filled
             </span>
           </div>
@@ -972,19 +972,19 @@ export function UserDashboard({
                 <article
                   key={lobby.lobbyId}
                   style={{ animationDelay: `${idx * 35}ms` }}
-                  className={`card-lift animate-fade-in-up rounded-2xl border p-4 ${
+                  className={`card-lift glass-card animate-fade-in-up rounded-2xl border p-4 ${
                     entry
                       ? isCancelled
-                        ? "border-red-200/90 border-l-4 border-l-red-500 bg-white shadow-sm"
-                        : "border-slate-200/80 border-l-4 border-l-emerald-500 bg-white shadow-sm"
-                      : "border-dashed border-slate-300 bg-white/75"
+                        ? "border-l-4 border-l-rose-500"
+                        : "border-l-4 border-l-emerald-400"
+                      : "border-dashed border-white/15 bg-white/[0.02]"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="flex items-center gap-1.5 font-bold text-slate-900">
-                          <Clock className="h-3.5 w-3.5 text-indigo-500" />
+                        <span className="flex items-center gap-1.5 font-bold text-white">
+                          <Clock className="h-3.5 w-3.5 text-indigo-400" />
                           {lobby.label}
                         </span>
                         <LobbyTypeBadge typeName={lobby.typeName} />
@@ -995,24 +995,24 @@ export function UserDashboard({
                           <span
                             className={`rounded-full px-2.5 py-0.5 font-bold ${
                               entry.mode === "COLAB"
-                                ? "bg-amber-100 text-amber-800"
-                                : "bg-slate-100 text-slate-700"
+                                ? "bg-amber-500/20 text-amber-300 ring-1 ring-amber-400/30"
+                                : "bg-white/10 text-zinc-300"
                             }`}
                           >
                             {entry.mode === "COLAB" ? "Colab" : "Solo"}
                           </span>
                           {isCancelled ? (
-                            <span className="rounded-full bg-red-100 px-2.5 py-0.5 font-bold text-red-700">
+                            <span className="rounded-full bg-rose-500/20 px-2.5 py-0.5 font-bold text-rose-300 ring-1 ring-rose-500/30">
                               Cancelled
                             </span>
                           ) : (
-                            <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 font-bold text-emerald-700">
+                            <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 font-bold text-emerald-300 ring-1 ring-emerald-500/30">
                               Ran
                             </span>
                           )}
                         </div>
                       ) : (
-                        <p className="mt-1 text-xs font-medium text-slate-400">
+                        <p className="mt-1 text-xs font-medium text-zinc-500">
                           Not filled yet
                         </p>
                       )}
@@ -1020,15 +1020,15 @@ export function UserDashboard({
 
                     <div className="flex shrink-0 flex-col items-end gap-1.5">
                       {entry ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200/70">
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-bold text-emerald-300 ring-1 ring-emerald-500/30">
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                           Filled
                         </span>
                       ) : (
                         <button
                           type="button"
                           onClick={() => jumpToLobby(lobby)}
-                          className="rounded-full bg-indigo-50 px-3.5 py-1.5 text-xs font-bold text-indigo-700 ring-1 ring-indigo-200/80 transition hover:bg-indigo-600 hover:text-white active:scale-95"
+                          className="rounded-full border border-indigo-400/40 bg-indigo-500/15 px-3.5 py-1.5 text-xs font-bold text-indigo-300 transition hover:bg-indigo-500 hover:text-white active:scale-95"
                         >
                           Fill
                         </button>
@@ -1037,11 +1037,11 @@ export function UserDashboard({
                   </div>
 
                   {entry && (
-                    <div className="mt-3 space-y-3 border-t border-slate-100 pt-3">
+                    <div className="mt-3 space-y-3 border-t border-white/10 pt-3">
                       <div className="flex items-center justify-between gap-2">
-                        <div className="text-sm text-slate-700">
+                        <div className="text-sm text-zinc-300">
                           {isCancelled ? (
-                            <span className="font-medium text-red-600">
+                            <span className="font-medium text-rose-400">
                               No slots sold (Cancelled)
                             </span>
                           ) : (
@@ -1049,7 +1049,7 @@ export function UserDashboard({
                               {entry.slotGroups.map((sg, i) => (
                                 <span
                                   key={i}
-                                  className="rounded-xl bg-slate-100 px-2.5 py-1 text-xs font-bold tabular-nums text-slate-800 ring-1 ring-slate-200/70"
+                                  className="rounded-xl border border-white/10 bg-white/[0.06] px-2.5 py-1 text-xs font-bold tabular-nums text-zinc-100"
                                 >
                                   ₹{sg.price} × {sg.slots}{" "}
                                   {sg.slots === 1 ? "slot" : "slots"}
@@ -1066,7 +1066,7 @@ export function UserDashboard({
                             setRemarkText("");
                             setRemarkError(null);
                           }}
-                          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 active:scale-95"
+                          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-bold text-zinc-200 transition hover:border-indigo-400/50 hover:bg-indigo-500/20 hover:text-indigo-200 active:scale-95"
                         >
                           <MessageSquarePlus className="h-3.5 w-3.5" />
                           Remark
@@ -1078,20 +1078,20 @@ export function UserDashboard({
                           {entry.remarks.map((r) => (
                             <div
                               key={r.id}
-                              className="rounded-xl border border-slate-100 bg-slate-50/90 px-3 py-2 text-xs"
+                              className="rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs"
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <RemarkStatusBadge status={r.status} />
-                                <span className="tabular-nums text-slate-400">
+                                <span className="tabular-nums text-zinc-500">
                                   {formatDateTimeIST(r.createdAt)}
                                 </span>
                               </div>
-                              <p className="mt-1.5 font-medium text-slate-700">
+                              <p className="mt-1.5 font-medium text-zinc-200">
                                 {r.message}
                               </p>
                               {r.adminNote && (
-                                <p className="mt-1 rounded-lg bg-white px-2.5 py-1.5 text-slate-600 ring-1 ring-slate-200/70">
-                                  <span className="font-bold text-slate-800">
+                                <p className="mt-1.5 rounded-lg border border-white/10 bg-white/[0.05] px-2.5 py-1.5 text-zinc-300">
+                                  <span className="font-bold text-white">
                                     Admin:
                                   </span>{" "}
                                   {r.adminNote}
@@ -1119,26 +1119,26 @@ export function UserDashboard({
       >
         {confirmedPayload && (
           <div className="space-y-4">
-            <dl className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-slate-50/80 text-sm">
+            <dl className="divide-y divide-white/10 rounded-2xl border border-white/10 bg-white/[0.04] text-sm">
               <div className="flex justify-between px-4 py-3">
-                <dt className="text-slate-500">Date</dt>
-                <dd className="font-bold tabular-nums text-slate-900">
+                <dt className="text-zinc-400">Date</dt>
+                <dd className="font-bold tabular-nums text-white">
                   {formatDateDisplay(confirmedPayload.date)}
                 </dd>
               </div>
               <div className="flex justify-between px-4 py-3">
-                <dt className="text-slate-500">Lobby</dt>
-                <dd className="font-bold text-slate-900">
+                <dt className="text-zinc-400">Lobby</dt>
+                <dd className="font-bold text-white">
                   {selectedLobby?.label} ({selectedLobby?.typeName})
                 </dd>
               </div>
               <div className="flex justify-between px-4 py-3">
-                <dt className="text-slate-500">Did it run?</dt>
+                <dt className="text-zinc-400">Did it run?</dt>
                 <dd
                   className={`font-bold ${
                     confirmedPayload.status === "CANCELLED"
-                      ? "text-red-600"
-                      : "text-emerald-700"
+                      ? "text-rose-400"
+                      : "text-emerald-400"
                   }`}
                 >
                   {confirmedPayload.status === "CANCELLED"
@@ -1147,29 +1147,29 @@ export function UserDashboard({
                 </dd>
               </div>
               <div className="flex justify-between px-4 py-3">
-                <dt className="text-slate-500">Mode</dt>
-                <dd className="font-bold text-slate-900">
+                <dt className="text-zinc-400">Mode</dt>
+                <dd className="font-bold text-white">
                   {confirmedPayload.mode === "COLAB" ? "Colab" : "Solo"}
                 </dd>
               </div>
               {confirmedPayload.status === "RAN" && (
                 <>
                   <div className="flex justify-between px-4 py-3">
-                    <dt className="text-slate-500">Composition</dt>
-                    <dd className="font-bold text-slate-900">
+                    <dt className="text-zinc-400">Composition</dt>
+                    <dd className="font-bold text-white">
                       {confirmedPayload.composition === "MIXED"
                         ? "Mixed"
                         : "Same"}
                     </dd>
                   </div>
                   <div className="px-4 py-3">
-                    <dt className="mb-1.5 text-slate-500">Slots sold</dt>
+                    <dt className="mb-1.5 text-zinc-400">Slots sold</dt>
                     <dd className="space-y-1">
                       {confirmedPayload.slotGroups.map(
                         (sg: { price: number; slots: number }, i: number) => (
                           <div
                             key={i}
-                            className="flex justify-between font-bold tabular-nums text-slate-900"
+                            className="flex justify-between font-bold tabular-nums text-white"
                           >
                             <span>
                               {sg.slots} {sg.slots === 1 ? "slot" : "slots"}
@@ -1178,7 +1178,7 @@ export function UserDashboard({
                           </div>
                         )
                       )}
-                      <div className="flex justify-between border-t border-slate-200 pt-1.5 text-xs font-extrabold tabular-nums text-indigo-700">
+                      <div className="flex justify-between border-t border-white/10 pt-1.5 text-xs font-extrabold tabular-nums text-indigo-300">
                         <span>Total slots</span>
                         <span>
                           {confirmedPayload.slotGroups.reduce(
@@ -1199,7 +1199,7 @@ export function UserDashboard({
                 type="button"
                 disabled={submitting}
                 onClick={() => setConfirmOpen(false)}
-                className="min-h-[48px] rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50 active:scale-[0.98] disabled:opacity-60"
+                className="min-h-[48px] rounded-2xl border border-white/15 bg-white/[0.06] px-4 py-2.5 text-sm font-bold text-zinc-200 transition hover:bg-white/10 active:scale-[0.98] disabled:opacity-60"
               >
                 Go back
               </button>
@@ -1207,7 +1207,7 @@ export function UserDashboard({
                 type="button"
                 disabled={submitting}
                 onClick={handleConfirmSave}
-                className="animate-shimmer flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2.5 text-sm font-bold text-white shadow-md shadow-indigo-500/25 transition hover:shadow-indigo-500/40 active:scale-[0.98] disabled:opacity-60"
+                className="animate-shimmer flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-500 to-violet-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-indigo-500/30 transition hover:shadow-indigo-400/45 active:scale-[0.98] disabled:opacity-60"
               >
                 {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
                 <span>{submitting ? "Saving…" : "Confirm & Save"}</span>
@@ -1230,14 +1230,14 @@ export function UserDashboard({
       >
         <form onSubmit={handleSendRemark} className="space-y-4">
           {remarkError && (
-            <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+            <div className="rounded-xl border border-rose-500/35 bg-rose-500/15 px-3 py-2 text-sm text-rose-200">
               {remarkError}
             </div>
           )}
           <div>
             <label
               htmlFor="remark-message"
-              className="mb-1.5 block text-sm font-semibold text-slate-700"
+              className="mb-1.5 block text-sm font-semibold text-zinc-300"
             >
               What needs to be changed?
             </label>
@@ -1249,9 +1249,9 @@ export function UserDashboard({
               value={remarkText}
               onChange={(e) => setRemarkText(e.target.value)}
               placeholder="e.g. Actually 10 slots were at 45 and 8 slots were at 40, not all 18 at 45."
-              className="w-full rounded-2xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-slate-900 placeholder:text-slate-400 transition focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              className="dark-input w-full rounded-2xl border px-3.5 py-2.5 transition"
             />
-            <p className="mt-1 text-right text-xs tabular-nums text-slate-400">
+            <p className="mt-1 text-right text-xs tabular-nums text-zinc-500">
               {remarkText.length} / 500
             </p>
           </div>
@@ -1260,14 +1260,14 @@ export function UserDashboard({
               type="button"
               disabled={remarkSending}
               onClick={() => setRemarkTarget(null)}
-              className="min-h-[46px] rounded-2xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+              className="min-h-[46px] rounded-2xl border border-white/15 bg-white/[0.06] px-4 py-2 text-sm font-bold text-zinc-200 transition hover:bg-white/10 disabled:opacity-60"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={remarkSending}
-              className="flex min-h-[46px] items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2 text-sm font-bold text-white shadow-md shadow-indigo-500/25 transition hover:shadow-indigo-500/40 active:scale-[0.98] disabled:opacity-60"
+              className="flex min-h-[46px] items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-500 to-violet-600 px-4 py-2 text-sm font-bold text-white shadow-lg shadow-indigo-500/30 transition hover:shadow-indigo-400/45 active:scale-[0.98] disabled:opacity-60"
             >
               {remarkSending && <Loader2 className="h-4 w-4 animate-spin" />}
               <span>{remarkSending ? "Sending…" : "Send Remark"}</span>

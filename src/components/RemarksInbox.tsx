@@ -3,12 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  CheckCircle2,
-  Loader2,
-  Pencil,
-  XCircle,
-} from "lucide-react";
+import { CheckCircle2, Loader2, Pencil, XCircle } from "lucide-react";
 import { formatDateDMY, formatDateTimeIST } from "@/lib/dates";
 import { formatSlotGroups } from "@/lib/profit";
 import {
@@ -104,22 +99,22 @@ export function RemarksInbox({ remarks }: { remarks: AdminRemarkItem[] }) {
     <div className="space-y-5">
       <div className="animate-fade-in-up flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
+          <h1 className="text-2xl font-extrabold tracking-tight text-white">
             Remarks inbox
           </h1>
-          <p className="text-sm font-medium text-slate-500">
+          <p className="text-sm font-medium text-zinc-400">
             Review change requests, edit entries, and mark them Done or Rejected.
           </p>
         </div>
 
-        <div className="inline-flex rounded-2xl bg-slate-100/90 p-1">
+        <div className="inline-flex rounded-2xl border border-white/10 bg-white/[0.04] p-1">
           <button
             type="button"
             onClick={() => setTab("PENDING")}
             className={`rounded-xl px-3.5 py-2 text-sm font-bold transition-all duration-200 ${
               tab === "PENDING"
-                ? "bg-white text-indigo-700 shadow-sm ring-1 ring-slate-200/70"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-white/15 text-white shadow-sm ring-1 ring-white/15"
+                : "text-zinc-400 hover:text-white"
             }`}
           >
             Pending ({pendingRemarks.length})
@@ -129,8 +124,8 @@ export function RemarksInbox({ remarks }: { remarks: AdminRemarkItem[] }) {
             onClick={() => setTab("RESOLVED")}
             className={`rounded-xl px-3.5 py-2 text-sm font-bold transition-all duration-200 ${
               tab === "RESOLVED"
-                ? "bg-white text-indigo-700 shadow-sm ring-1 ring-slate-200/70"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-white/15 text-white shadow-sm ring-1 ring-white/15"
+                : "text-zinc-400 hover:text-white"
             }`}
           >
             Resolved ({resolvedRemarks.length})
@@ -139,12 +134,12 @@ export function RemarksInbox({ remarks }: { remarks: AdminRemarkItem[] }) {
       </div>
 
       {displayed.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
-          <CheckCircle2 className="mx-auto mb-2 h-8 w-8 text-slate-300" />
-          <p className="font-semibold text-slate-700">
+        <div className="glass-card rounded-3xl border border-dashed border-white/15 px-6 py-12 text-center">
+          <CheckCircle2 className="mx-auto mb-2 h-8 w-8 text-zinc-600" />
+          <p className="font-bold text-zinc-300">
             {tab === "PENDING" ? "All caught up!" : "No resolved remarks yet"}
           </p>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-zinc-500">
             {tab === "PENDING"
               ? "There are no pending change requests right now."
               : "Remarks you mark Done or Rejected will appear here."}
@@ -155,12 +150,12 @@ export function RemarksInbox({ remarks }: { remarks: AdminRemarkItem[] }) {
           {displayed.map((r) => (
             <article
               key={r.id}
-              className={`card-lift animate-fade-in-up rounded-2xl border bg-white p-4 shadow-sm ${
+              className={`card-lift glass-card animate-fade-in-up rounded-2xl border p-4 shadow-lg shadow-black/50 ${
                 r.status === "PENDING"
-                  ? "border-amber-200/90 border-l-4 border-l-amber-500"
+                  ? "border-l-4 border-l-amber-400"
                   : r.status === "DONE"
-                  ? "border-slate-200/80 border-l-4 border-l-emerald-500"
-                  : "border-slate-200/80 border-l-4 border-l-red-400"
+                  ? "border-l-4 border-l-emerald-400"
+                  : "border-l-4 border-l-rose-500"
               }`}
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
@@ -168,38 +163,36 @@ export function RemarksInbox({ remarks }: { remarks: AdminRemarkItem[] }) {
                   <RemarkStatusBadge status={r.status} />
                   <Link
                     href={`/admin?date=${r.entry.date}`}
-                    className="font-bold tabular-nums text-slate-900 hover:text-indigo-700 hover:underline"
+                    className="font-bold tabular-nums text-white hover:text-indigo-300 hover:underline"
                   >
                     {formatDateDMY(r.entry.date)} · {r.entry.lobbyLabel}
                   </Link>
                   <LobbyTypeBadge typeName={r.entry.typeName} />
                 </div>
-                <span className="text-xs tabular-nums text-slate-400">
+                <span className="text-xs tabular-nums text-zinc-500">
                   Sent {formatDateTimeIST(r.createdAt)}
                 </span>
               </div>
 
-              <div className="mt-3 rounded-xl border border-amber-200/70 bg-amber-50/70 px-3.5 py-2.5 text-sm text-slate-800">
+              <div className="mt-3 rounded-xl border border-amber-400/25 bg-amber-500/10 px-3.5 py-2.5 text-sm text-amber-100">
                 {r.message}
               </div>
 
               {/* Current Saved Values */}
-              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
-                <span className="font-semibold text-slate-700">
-                  Current values:
-                </span>
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl border border-white/[0.06] bg-black/40 px-3.5 py-2.5 text-xs text-zinc-400">
+                <span className="font-bold text-zinc-300">Current values:</span>
                 <span>
                   {r.entry.status === "CANCELLED" ? (
-                    <strong className="text-red-600">Cancelled</strong>
+                    <strong className="text-rose-400">Cancelled</strong>
                   ) : (
-                    <strong className="tabular-nums text-slate-800">
+                    <strong className="tabular-nums text-white">
                       {formatSlotGroups(r.entry.slotGroups, true)}
                     </strong>
                   )}
                 </span>
                 <span>
                   Mode:{" "}
-                  <strong className="text-slate-800">
+                  <strong className="text-white">
                     {r.entry.mode === "COLAB" ? "Colab" : "Solo"}
                   </strong>
                 </span>
@@ -212,14 +205,14 @@ export function RemarksInbox({ remarks }: { remarks: AdminRemarkItem[] }) {
               </div>
 
               {r.adminNote && (
-                <p className="mt-2.5 text-xs text-slate-600">
-                  <strong className="text-slate-700">Admin note:</strong>{" "}
+                <p className="mt-2.5 text-xs text-zinc-300">
+                  <strong className="text-white">Admin note:</strong>{" "}
                   {r.adminNote}
                 </p>
               )}
 
               {r.status === "PENDING" ? (
-                <div className="mt-3.5 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+                <div className="mt-3.5 flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
                   <button
                     type="button"
                     onClick={() =>
@@ -238,7 +231,7 @@ export function RemarksInbox({ remarks }: { remarks: AdminRemarkItem[] }) {
                         remarkMessage: r.message,
                       })
                     }
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 px-3.5 py-2 text-xs font-bold text-white shadow-md shadow-indigo-500/25 transition hover:shadow-indigo-400/40"
                   >
                     <Pencil className="h-3.5 w-3.5" />
                     Edit &amp; mark Done
@@ -251,7 +244,7 @@ export function RemarksInbox({ remarks }: { remarks: AdminRemarkItem[] }) {
                       setAdminNote("");
                       setResolveTarget({ remark: r, action: "DONE" });
                     }}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/15 px-3.5 py-2 text-xs font-bold text-emerald-300 transition hover:bg-emerald-500/25"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     Mark Done
@@ -264,7 +257,7 @@ export function RemarksInbox({ remarks }: { remarks: AdminRemarkItem[] }) {
                       setAdminNote("");
                       setResolveTarget({ remark: r, action: "REJECTED" });
                     }}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-rose-500/35 bg-rose-500/15 px-3.5 py-2 text-xs font-bold text-rose-300 transition hover:bg-rose-500/25"
                   >
                     <XCircle className="h-3.5 w-3.5" />
                     Reject
@@ -272,7 +265,7 @@ export function RemarksInbox({ remarks }: { remarks: AdminRemarkItem[] }) {
                 </div>
               ) : (
                 r.resolvedAt && (
-                  <p className="mt-2.5 text-xs text-slate-400">
+                  <p className="mt-2.5 text-xs text-zinc-500">
                     Resolved {formatDateTimeIST(r.resolvedAt)}
                   </p>
                 )
@@ -304,14 +297,14 @@ export function RemarksInbox({ remarks }: { remarks: AdminRemarkItem[] }) {
       >
         <form onSubmit={handleConfirmResolve} className="space-y-4">
           {error && (
-            <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+            <div className="rounded-xl border border-rose-500/35 bg-rose-500/15 px-3 py-2 text-sm text-rose-200">
               {error}
             </div>
           )}
           <div>
             <label
               htmlFor="resolve-note"
-              className="mb-1.5 block text-sm font-medium text-slate-700"
+              className="mb-1.5 block text-sm font-semibold text-zinc-300"
             >
               Optional note for user
             </label>
@@ -326,7 +319,7 @@ export function RemarksInbox({ remarks }: { remarks: AdminRemarkItem[] }) {
                   ? "e.g. Checked the payment screenshot — 18 × 45 is correct."
                   : "e.g. No change needed."
               }
-              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+              className="dark-input w-full rounded-2xl border px-3.5 py-2.5 text-sm"
             />
           </div>
           <div className="grid grid-cols-2 gap-2.5">
@@ -334,17 +327,17 @@ export function RemarksInbox({ remarks }: { remarks: AdminRemarkItem[] }) {
               type="button"
               disabled={busy}
               onClick={() => setResolveTarget(null)}
-              className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700"
+              className="min-h-[44px] rounded-2xl border border-white/15 bg-white/[0.06] px-4 py-2 text-sm font-bold text-zinc-200"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={busy}
-              className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white disabled:opacity-60 ${
+              className={`flex min-h-[44px] items-center justify-center gap-2 rounded-2xl px-4 py-2 text-sm font-bold text-white disabled:opacity-60 ${
                 resolveTarget?.action === "REJECTED"
-                  ? "bg-red-600 hover:bg-red-700"
-                  : "bg-emerald-600 hover:bg-emerald-700"
+                  ? "bg-rose-600 hover:bg-rose-500"
+                  : "bg-emerald-600 hover:bg-emerald-500"
               }`}
             >
               {busy && <Loader2 className="h-4 w-4 animate-spin" />}

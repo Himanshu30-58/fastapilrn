@@ -170,8 +170,8 @@ export function AdminEditEntryModal({
       {entry && (
         <form onSubmit={handleSave} className="space-y-4">
           {entry.remarkMessage && (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-900">
-              <p className="text-xs font-semibold uppercase tracking-wide text-amber-700">
+            <div className="rounded-xl border border-amber-400/35 bg-amber-500/15 px-3.5 py-2.5 text-sm text-amber-100">
+              <p className="text-xs font-bold uppercase tracking-wide text-amber-300">
                 User remark
               </p>
               <p className="mt-0.5">{entry.remarkMessage}</p>
@@ -179,25 +179,25 @@ export function AdminEditEntryModal({
           )}
 
           {error && (
-            <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <div className="flex items-start gap-2 rounded-xl border border-rose-500/35 bg-rose-500/15 px-3 py-2 text-sm text-rose-200">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
               <span>{error}</span>
             </div>
           )}
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <span className="mb-1 block text-xs font-semibold text-slate-600">
+              <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-zinc-400">
                 Status
               </span>
-              <div className="grid grid-cols-2 gap-1.5">
+              <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] p-1">
                 <button
                   type="button"
                   onClick={() => setStatus("RAN")}
-                  className={`min-h-[40px] rounded-lg border text-xs font-semibold ${
+                  className={`min-h-[38px] rounded-lg text-xs font-bold transition ${
                     status === "RAN"
-                      ? "border-indigo-600 bg-indigo-600 text-white"
-                      : "border-slate-200 bg-slate-50 text-slate-700"
+                      ? "bg-indigo-500 text-white"
+                      : "text-zinc-400 hover:text-white"
                   }`}
                 >
                   Ran
@@ -205,10 +205,10 @@ export function AdminEditEntryModal({
                 <button
                   type="button"
                   onClick={() => setStatus("CANCELLED")}
-                  className={`min-h-[40px] rounded-lg border text-xs font-semibold ${
+                  className={`min-h-[38px] rounded-lg text-xs font-bold transition ${
                     status === "CANCELLED"
-                      ? "border-red-600 bg-red-600 text-white"
-                      : "border-slate-200 bg-slate-50 text-slate-700"
+                      ? "bg-rose-600 text-white"
+                      : "text-zinc-400 hover:text-white"
                   }`}
                 >
                   Cancelled
@@ -217,17 +217,17 @@ export function AdminEditEntryModal({
             </div>
 
             <div>
-              <span className="mb-1 block text-xs font-semibold text-slate-600">
+              <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-zinc-400">
                 Mode
               </span>
-              <div className="grid grid-cols-2 gap-1.5">
+              <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] p-1">
                 <button
                   type="button"
                   onClick={() => setMode("SOLO")}
-                  className={`min-h-[40px] rounded-lg border text-xs font-semibold ${
+                  className={`min-h-[38px] rounded-lg text-xs font-bold transition ${
                     mode === "SOLO"
-                      ? "border-indigo-600 bg-indigo-600 text-white"
-                      : "border-slate-200 bg-slate-50 text-slate-700"
+                      ? "bg-indigo-500 text-white"
+                      : "text-zinc-400 hover:text-white"
                   }`}
                 >
                   Solo
@@ -235,10 +235,10 @@ export function AdminEditEntryModal({
                 <button
                   type="button"
                   onClick={() => setMode("COLAB")}
-                  className={`min-h-[40px] rounded-lg border text-xs font-semibold ${
+                  className={`min-h-[38px] rounded-lg text-xs font-bold transition ${
                     mode === "COLAB"
-                      ? "border-amber-500 bg-amber-500 text-white"
-                      : "border-slate-200 bg-slate-50 text-slate-700"
+                      ? "bg-amber-500 text-white"
+                      : "text-zinc-400 hover:text-white"
                   }`}
                 >
                   Colab
@@ -248,9 +248,9 @@ export function AdminEditEntryModal({
           </div>
 
           {status === "RAN" && (
-            <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <div className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-slate-600">
+                <span className="text-xs font-bold uppercase tracking-wide text-zinc-400">
                   Composition
                 </span>
                 <div className="flex gap-1.5">
@@ -260,10 +260,10 @@ export function AdminEditEntryModal({
                       setComposition("SAME");
                       setRows((prev) => [prev[0] ?? { id: 1, price: "45", slots: "18" }]);
                     }}
-                    className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                    className={`rounded-lg px-2.5 py-1 text-xs font-bold ${
                       composition === "SAME"
-                        ? "bg-indigo-600 text-white"
-                        : "bg-white text-slate-700 border border-slate-200"
+                        ? "bg-indigo-500 text-white"
+                        : "border border-white/10 bg-white/[0.06] text-zinc-300"
                     }`}
                   >
                     Same
@@ -271,10 +271,10 @@ export function AdminEditEntryModal({
                   <button
                     type="button"
                     onClick={() => setComposition("MIXED")}
-                    className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                    className={`rounded-lg px-2.5 py-1 text-xs font-bold ${
                       composition === "MIXED"
-                        ? "bg-indigo-600 text-white"
-                        : "bg-white text-slate-700 border border-slate-200"
+                        ? "bg-indigo-500 text-white"
+                        : "border border-white/10 bg-white/[0.06] text-zinc-300"
                     }`}
                   >
                     Mixed
@@ -286,7 +286,7 @@ export function AdminEditEntryModal({
                 {(composition === "SAME" ? rows.slice(0, 1) : rows).map((row) => (
                   <div key={row.id} className="flex items-end gap-2">
                     <div className="flex-1">
-                      <label className="mb-1 block text-xs text-slate-500">
+                      <label className="mb-1 block text-xs text-zinc-400">
                         Price (Rs)
                       </label>
                       <input
@@ -303,11 +303,11 @@ export function AdminEditEntryModal({
                             )
                           )
                         }
-                        className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 text-center font-semibold tabular-nums"
+                        className="dark-input min-h-[42px] w-full rounded-xl border px-3 text-center font-bold tabular-nums"
                       />
                     </div>
                     <div className="flex-1">
-                      <label className="mb-1 block text-xs text-slate-500">
+                      <label className="mb-1 block text-xs text-zinc-400">
                         Slots
                       </label>
                       <input
@@ -325,7 +325,7 @@ export function AdminEditEntryModal({
                             )
                           )
                         }
-                        className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 text-center font-semibold tabular-nums"
+                        className="dark-input min-h-[42px] w-full rounded-xl border px-3 text-center font-bold tabular-nums"
                       />
                     </div>
                     {composition === "MIXED" && rows.length > 1 && (
@@ -334,7 +334,7 @@ export function AdminEditEntryModal({
                         onClick={() =>
                           setRows((prev) => prev.filter((r) => r.id !== row.id))
                         }
-                        className="flex h-[42px] w-[42px] items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600"
+                        className="flex h-[42px] w-[42px] items-center justify-center rounded-xl border border-rose-500/30 bg-rose-500/15 text-rose-300"
                         aria-label="Remove row"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -357,7 +357,7 @@ export function AdminEditEntryModal({
                       },
                     ])
                   }
-                  className="flex min-h-[38px] w-full items-center justify-center gap-1 rounded-lg border border-dashed border-indigo-300 bg-white text-xs font-semibold text-indigo-700"
+                  className="flex min-h-[38px] w-full items-center justify-center gap-1 rounded-xl border border-dashed border-indigo-400/40 bg-indigo-500/10 text-xs font-bold text-indigo-300"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Add more
@@ -371,30 +371,30 @@ export function AdminEditEntryModal({
             <div
               className={`rounded-2xl border px-3.5 py-3 text-xs transition-colors ${
                 preview.share < 0
-                  ? "border-red-200 bg-red-50/70"
-                  : "border-emerald-200 bg-emerald-50/60"
+                  ? "border-rose-500/35 bg-rose-500/10"
+                  : "border-emerald-500/30 bg-emerald-500/10"
               }`}
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 text-slate-600">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-zinc-300">
                 <span>
                   Saved costs: PP {formatRupees(entry.ppCost, { withSymbol: true })} + Maint{" "}
                   {formatRupees(entry.maintenanceCost, { withSymbol: true })} ={" "}
-                  <strong className="tabular-nums">
+                  <strong className="tabular-nums text-white">
                     {formatRupees(preview.totalCost, { withSymbol: true })}
                   </strong>
                 </span>
                 <span>
                   Collection:{" "}
-                  <strong className="tabular-nums">
+                  <strong className="tabular-nums text-white">
                     {formatRupees(preview.collection, { withSymbol: true })}
                   </strong>
                 </span>
               </div>
-              <div className="mt-1.5 flex items-center justify-between border-t border-slate-200 pt-1.5 text-sm">
-                <span className="text-slate-600">
+              <div className="mt-2 flex items-center justify-between border-t border-white/10 pt-2 text-sm">
+                <span className="text-zinc-300">
                   Profit: <ProfitText amount={preview.lobbyProfit} />
                 </span>
-                <span className="font-medium text-slate-800">
+                <span className="font-semibold text-white">
                   Your share: <ProfitText amount={preview.share} />
                 </span>
               </div>
@@ -405,7 +405,7 @@ export function AdminEditEntryModal({
             <div>
               <label
                 htmlFor="admin-note-edit"
-                className="mb-1 block text-xs font-semibold text-slate-600"
+                className="mb-1 block text-xs font-bold uppercase tracking-wide text-zinc-400"
               >
                 Optional reply note to user
               </label>
@@ -416,7 +416,7 @@ export function AdminEditEntryModal({
                 value={adminNote}
                 onChange={(e) => setAdminNote(e.target.value)}
                 placeholder="e.g. Updated to 10 × 45 and 8 × 40."
-                className="min-h-[42px] w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="dark-input min-h-[42px] w-full rounded-xl border px-3 py-2 text-sm"
               />
             </div>
           )}
@@ -426,14 +426,14 @@ export function AdminEditEntryModal({
               type="button"
               disabled={saving}
               onClick={onClose}
-              className="min-h-[46px] rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700"
+              className="min-h-[46px] rounded-2xl border border-white/15 bg-white/[0.06] px-4 py-2 text-sm font-bold text-zinc-200 hover:bg-white/10"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+              className="flex min-h-[46px] items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-500 to-violet-600 px-4 py-2 text-sm font-bold text-white shadow-lg shadow-indigo-500/30 hover:shadow-indigo-400/45 disabled:opacity-60"
             >
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
               <span>

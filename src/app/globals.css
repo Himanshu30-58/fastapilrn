@@ -4,15 +4,17 @@
 
 @layer base {
   html {
+    color-scheme: dark;
+    background-color: #040406;
     -webkit-tap-highlight-color: transparent;
   }
 
   body {
-    @apply bg-[#f4f6fb] text-slate-900 antialiased;
+    @apply bg-[#040406] text-zinc-100 antialiased;
     background-image:
-      radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.12) 0px, transparent 48%),
-      radial-gradient(at 100% 0%, rgba(16, 185, 129, 0.09) 0px, transparent 45%),
-      radial-gradient(at 50% 100%, rgba(168, 85, 247, 0.07) 0px, transparent 50%);
+      radial-gradient(at 15% 0%, rgba(99, 102, 241, 0.14) 0px, transparent 50%),
+      radial-gradient(at 85% 5%, rgba(16, 185, 129, 0.08) 0px, transparent 48%),
+      radial-gradient(at 50% 100%, rgba(139, 92, 246, 0.1) 0px, transparent 55%);
     background-attachment: fixed;
   }
 
@@ -20,6 +22,16 @@
   select,
   textarea {
     font-size: 16px;
+    color-scheme: dark;
+  }
+
+  select option {
+    background-color: #0c0c12;
+    color: #f4f4f5;
+  }
+
+  select option:disabled {
+    color: #52525b;
   }
 }
 
@@ -29,15 +41,33 @@
   }
 
   .glass-card {
-    background: rgba(255, 255, 255, 0.88);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    background: rgba(12, 12, 18, 0.78);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-color: rgba(255, 255, 255, 0.09);
   }
 
   .glass-header {
-    background: rgba(255, 255, 255, 0.82);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    background: rgba(6, 6, 10, 0.78);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+
+  .dark-input {
+    background-color: rgba(24, 24, 34, 0.85);
+    border-color: rgba(255, 255, 255, 0.12);
+    color: #f4f4f5;
+  }
+
+  .dark-input::placeholder {
+    color: #71717a;
+  }
+
+  .dark-input:focus {
+    background-color: rgba(28, 28, 40, 0.95);
+    border-color: rgba(129, 140, 248, 0.8);
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+    outline: none;
   }
 
   .card-lift {
@@ -48,8 +78,8 @@
 
   .card-lift:hover {
     transform: translateY(-2px);
-    box-shadow: 0 12px 28px -12px rgba(79, 70, 229, 0.18),
-      0 4px 10px -4px rgba(15, 23, 42, 0.06);
+    box-shadow: 0 16px 36px -14px rgba(0, 0, 0, 0.85),
+      0 0 0 1px rgba(129, 140, 248, 0.18);
   }
 
   .animate-fade-in-up {
@@ -69,11 +99,11 @@
   }
 
   .animate-float-slow {
-    animation: floatSlow 9s ease-in-out infinite;
+    animation: floatSlow 12s ease-in-out infinite;
   }
 
   .animate-float-delayed {
-    animation: floatSlow 11s ease-in-out -3s infinite;
+    animation: floatSlow 15s ease-in-out -4s infinite;
   }
 
   .animate-gradient {
@@ -94,12 +124,31 @@
     background: linear-gradient(
       90deg,
       transparent,
-      rgba(255, 255, 255, 0.32),
+      rgba(255, 255, 255, 0.2),
       transparent
     );
-    animation: shimmerSweep 3.4s ease-in-out infinite;
+    animation: shimmerSweep 3.8s ease-in-out infinite;
     pointer-events: none;
   }
+}
+
+/* Dark sleek scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #050508;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.28);
 }
 
 @keyframes fadeInUp {
@@ -150,7 +199,7 @@
     transform: translate3d(0, 0, 0) scale(1);
   }
   50% {
-    transform: translate3d(14px, -18px, 0) scale(1.06);
+    transform: translate3d(18px, -22px, 0) scale(1.08);
   }
 }
 

@@ -14,10 +14,10 @@ export function ProfitText({
   const isLoss = amount < 0;
   const isProfit = amount > 0;
   const colorClass = isLoss
-    ? "text-red-600"
+    ? "text-rose-400"
     : isProfit
-    ? "text-emerald-700"
-    : "text-slate-600";
+    ? "text-emerald-400"
+    : "text-zinc-400";
 
   return (
     <span className={`tabular-nums font-semibold ${colorClass} ${className}`}>
@@ -29,10 +29,10 @@ export function ProfitText({
 export function LobbyTypeBadge({ typeName }: { typeName: string }) {
   const style =
     typeName === "2K"
-      ? "bg-gradient-to-r from-fuchsia-500/15 to-purple-500/15 text-purple-800 border-purple-200/80"
+      ? "bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/30"
       : typeName === "1K"
-      ? "bg-gradient-to-r from-indigo-500/15 to-blue-500/15 text-indigo-800 border-indigo-200/80"
-      : "bg-slate-100 text-slate-700 border-slate-200/90";
+      ? "bg-indigo-500/15 text-indigo-300 border-indigo-400/30"
+      : "bg-white/[0.06] text-zinc-300 border-white/15";
 
   return (
     <span
@@ -52,21 +52,21 @@ export function RemarkStatusBadge({
     status === "DONE"
       ? {
           label: "Done",
-          cls: "bg-emerald-50 text-emerald-700 border-emerald-200",
-          dot: "bg-emerald-500",
+          cls: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+          dot: "bg-emerald-400",
           ping: false,
         }
       : status === "REJECTED"
       ? {
           label: "Rejected",
-          cls: "bg-red-50 text-red-700 border-red-200",
-          dot: "bg-red-500",
+          cls: "bg-rose-500/15 text-rose-300 border-rose-500/30",
+          dot: "bg-rose-400",
           ping: false,
         }
       : {
           label: "Pending",
-          cls: "bg-amber-50 text-amber-800 border-amber-200",
-          dot: "bg-amber-500",
+          cls: "bg-amber-500/15 text-amber-300 border-amber-400/35",
+          dot: "bg-amber-400",
           ping: true,
         };
 
