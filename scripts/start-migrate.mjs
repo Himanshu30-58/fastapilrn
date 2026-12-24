@@ -57,11 +57,21 @@ async function main() {
   const maxAttempts = 3;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    const disableAdvisoryLock = attempt > 1;
+    if (disableAdvisoryLock) {
+      console.warn(
+        `[start-migrate] Retrying with PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK=1 (attempt ${attempt}/${maxAttempts})...`
+      );
+    }
+
     const result = spawnSync(process.execPath, [prismaBin, "migrate", "deploy"], {
       stdio: "inherit",
       env: {
         ...process.env,
         DATABASE_URL: url,
+        ...(disableAdvisoryLock
+          ? { PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK: "1" }
+          : {}),
       },
     });
 
