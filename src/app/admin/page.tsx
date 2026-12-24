@@ -25,6 +25,8 @@ export default async function AdminDayPage({
       date={data.date}
       rows={data.rows}
       summary={data.summary}
+      uniqueFilledCount={data.uniqueFilledCount}
+      extraEntriesCount={data.extraEntriesCount}
       pendingRemarksTotal={data.pendingRemarksTotal}
     />
   );

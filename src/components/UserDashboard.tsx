@@ -13,13 +13,19 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
-import type { UserLobbyRow } from "@/lib/queries";
+import type { UserEntryItem, UserLobbyRow } from "@/lib/queries";
 import {
   formatDateDisplay,
   formatDateDMY,
   formatDateTimeIST,
   IST_TIMEZONE,
 } from "@/lib/dates";
+import {
+  formatLobbyFullLabel,
+  formatLobbyTimeLabel,
+  getLobbySuffix,
+  getNextLobbyNumber,
+} from "@/lib/lobby";
 import {
   DEFAULT_SLOTS_PREFILL,
   MAX_SLOTS_PER_LOBBY,
@@ -53,7 +59,7 @@ function isWholePositive(value: string): number | null {
 }
 
 function firstUnfilledLobby(lobbies: UserLobbyRow[]): UserLobbyRow | undefined {
-  return lobbies.find((l) => !l.entry) ?? lobbies[0];
+  return lobbies.find((l) => l.entries.length === 0) ?? lobbies[0];
 }
 
 export function UserDashboard({
@@ -90,8 +96,11 @@ export function UserDashboard({
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  // Remark modal state
-  const [remarkTarget, setRemarkTarget] = useState<UserLobbyRow | null>(null);
+  // Remark modal state (targets a specific entry, e.g. L1 or -L2)
+  const [remarkTarget, setRemarkTarget] = useState<{
+    lobby: UserLobbyRow;
+    entry: UserEntryItem;
+  } | null>(null);
   const [remarkText, setRemarkText] = useState("");
   const [remarkError, setRemarkError] = useState<string | null>(null);
   const [remarkSending, setRemarkSending] = useState(false);
@@ -115,13 +124,36 @@ export function UserDashboard({
     [lobbies, lobbyId]
   );
 
-  const filledCount = useMemo(
-    () => lobbies.filter((l) => Boolean(l.entry)).length,
+  const selectedNextNumber = useMemo(
+    () =>
+      selectedLobby
+        ? getNextLobbyNumber(selectedLobby.entries.map((e) => e.lobbyNumber))
+        : 1,
+    [selectedLobby]
+  );
+
+  const selectedDisplayLabel = selectedLobby
+    ? formatLobbyFullLabel(
+        selectedLobby.label,
+        selectedLobby.typeName,
+        selectedNextNumber
+      )
+    : "";
+
+  const uniqueFilledCount = useMemo(
+    () => lobbies.filter((l) => l.entries.length > 0).length,
     [lobbies]
   );
 
+  const totalEntriesCount = useMemo(
+    () => lobbies.reduce((sum, l) => sum + l.entries.length, 0),
+    [lobbies]
+  );
+
+  const extraEntriesCount = Math.max(0, totalEntriesCount - uniqueFilledCount);
+
   const progressPct = lobbies.length
-    ? Math.round((filledCount / lobbies.length) * 100)
+    ? Math.round((uniqueFilledCount / lobbies.length) * 100)
     : 0;
 
   const mixedTotalSlots = useMemo(() => {
@@ -204,12 +236,6 @@ export function UserDashboard({
   function buildValidatedPayload(): { error: string } | { payload: EntryPayload } {
     if (!selectedLobby) {
       return { error: "Please select a lobby." };
-    }
-    if (selectedLobby.entry) {
-      return {
-        error:
-          "This lobby is already filled for the selected date. Use the Remark button below to request a change.",
-      };
     }
     if (date > todayIST) {
       return { error: "You cannot submit entries for a future date." };
@@ -318,7 +344,10 @@ export function UserDashboard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(result.payload),
       });
-      const data = (await res.json()) as { error?: string };
+      const data = (await res.json()) as {
+        error?: string;
+        entry?: { displayLabel?: string; lobbyNumber?: number };
+      };
       if (!res.ok) {
         if (res.status === 401) {
           window.location.href = "/login";
@@ -329,6 +358,7 @@ export function UserDashboard({
         return;
       }
 
+      const savedLabel = data.entry?.displayLabel || selectedDisplayLabel;
       setConfirmOpen(false);
       const refreshRes = await fetch(
         `/api/user/day?date=${encodeURIComponent(date)}`,
@@ -343,9 +373,7 @@ export function UserDashboard({
         setLobbyId(nextLobby?.lobbyId ?? "");
         resetFormForLobby(nextLobby);
       }
-      setSuccessMsg(
-        `Saved ${selectedLobby?.label} (${selectedLobby?.typeName}) for ${formatDateDisplay(date)}.`
-      );
+      setSuccessMsg(`Saved ${savedLabel} for ${formatDateDisplay(date)}.`);
     } catch {
       setConfirmOpen(false);
       setFormError("Network error while saving. Please try again.");
@@ -387,7 +415,7 @@ export function UserDashboard({
 
   async function handleSendRemark(e: React.FormEvent) {
     e.preventDefault();
-    if (!remarkTarget?.entry) return;
+    if (!remarkTarget) return;
     setRemarkError(null);
     if (remarkText.trim().length < 3) {
       setRemarkError("Please describe the change you need.");
@@ -424,23 +452,27 @@ export function UserDashboard({
         const createdRemark = data.remark;
         setLobbies((prev) =>
           prev.map((l) =>
-            l.lobbyId === remarkTarget.lobbyId && l.entry
+            l.lobbyId === remarkTarget.lobby.lobbyId
               ? {
                   ...l,
-                  entry: {
-                    ...l.entry,
-                    remarks: [createdRemark, ...l.entry.remarks],
-                  },
+                  entries: l.entries.map((item) =>
+                    item.id === remarkTarget.entry.id
+                      ? { ...item, remarks: [createdRemark, ...item.remarks] }
+                      : item
+                  ),
                 }
               : l
           )
         );
       }
+      const targetName = formatLobbyFullLabel(
+        remarkTarget.lobby.label,
+        remarkTarget.lobby.typeName,
+        remarkTarget.entry.lobbyNumber
+      );
       setRemarkText("");
       setRemarkTarget(null);
-      setSuccessMsg(
-        `Remark sent for ${remarkTarget.label} (${remarkTarget.typeName}).`
-      );
+      setSuccessMsg(`Remark sent for ${targetName}.`);
     } catch {
       setRemarkError("Network error. Please try again.");
     } finally {
@@ -453,7 +485,8 @@ export function UserDashboard({
     confirmedSummary && "payload" in confirmedSummary && confirmedSummary.payload
       ? confirmedSummary.payload
       : null;
-  const allFilledForDate = filledCount === lobbies.length && lobbies.length > 0;
+  const allFilledForDate =
+    uniqueFilledCount === lobbies.length && lobbies.length > 0;
 
   return (
     <div className="min-h-screen pb-14">
@@ -558,7 +591,12 @@ export function UserDashboard({
                 {formatDateDisplay(date)}
               </span>
               <span className="font-bold tabular-nums text-indigo-300">
-                {filledCount} / {lobbies.length} filled ({progressPct}%)
+                {uniqueFilledCount} / {lobbies.length} filled ({progressPct}%)
+                {extraEntriesCount > 0 && (
+                  <span className="ml-1 text-amber-300">
+                    +{extraEntriesCount} extra
+                  </span>
+                )}
               </span>
             </div>
             <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
@@ -575,26 +613,34 @@ export function UserDashboard({
             {/* Interactive 8-lobby quick dots */}
             <div className="grid grid-cols-8 gap-1.5 pt-1">
               {lobbies.map((l) => {
-                const isFilled = Boolean(l.entry);
-                const isCancelled = l.entry?.status === "CANCELLED";
-                const isSelected = l.lobbyId === lobbyId && !allFilledForDate;
+                const isFilled = l.entries.length > 0;
+                const hasCancelledOnly =
+                  isFilled && l.entries.every((e) => e.status === "CANCELLED");
+                const isSelected = l.lobbyId === lobbyId;
                 return (
                   <button
                     key={l.lobbyId}
                     type="button"
-                    disabled={isFilled}
                     title={`${l.label} (${l.typeName}) — ${
-                      isCancelled ? "Cancelled" : isFilled ? "Filled" : "Not filled"
+                      isFilled
+                        ? `${l.entries.length} filled (tap to add ${getLobbySuffix(
+                            getNextLobbyNumber(
+                              l.entries.map((e) => e.lobbyNumber)
+                            )
+                          )})`
+                        : "Not filled"
                     }`}
                     onClick={() => jumpToLobby(l)}
                     className={`h-2.5 rounded-full transition-all duration-200 ${
-                      isCancelled
+                      hasCancelledOnly
                         ? "bg-rose-500"
                         : isFilled
                         ? "bg-emerald-400"
-                        : isSelected
-                        ? "bg-indigo-400 ring-2 ring-indigo-400/40 ring-offset-1 ring-offset-[#0c0c12]"
                         : "bg-white/15 hover:bg-indigo-400/60"
+                    } ${
+                      isSelected
+                        ? "ring-2 ring-indigo-400/60 ring-offset-1 ring-offset-[#0c0c12]"
+                        : ""
                     }`}
                   />
                 );
@@ -636,52 +682,74 @@ export function UserDashboard({
                 Record a lobby
               </h2>
               <p className="text-xs text-zinc-400">
-                One entry per lobby · saved securely for {formatDateDMY(date)}
+                Saved for {formatDateDMY(date)} · pick any filled slot to add{" "}
+                <strong className="text-indigo-300">-L2</strong>
               </p>
             </div>
-            {selectedLobby && <LobbyTypeBadge typeName={selectedLobby.typeName} />}
+            <div className="flex items-center gap-1.5">
+              {selectedNextNumber > 1 && (
+                <span className="inline-flex items-center rounded-lg border border-amber-400/35 bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-300">
+                  {getLobbySuffix(selectedNextNumber)}
+                </span>
+              )}
+              {selectedLobby && (
+                <LobbyTypeBadge typeName={selectedLobby.typeName} />
+              )}
+            </div>
           </div>
 
-          {allFilledForDate ? (
-            <div className="animate-pop-in rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-5 py-7 text-center">
-              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-500/30">
-                <Sparkles className="h-6 w-6" />
-              </div>
-              <p className="text-base font-extrabold text-emerald-200">
-                All 8 lobbies complete for {formatDateDMY(date)}!
-              </p>
-              <p className="mt-1 text-sm text-emerald-300/80">
-                Need a correction? Tap Remark on any lobby below.
-              </p>
+          {allFilledForDate && (
+            <div className="animate-pop-in mb-4 flex items-center gap-2.5 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-200">
+              <Sparkles className="h-4 w-4 shrink-0 text-emerald-400" />
+              <span>
+                All 8 base lobbies filled for {formatDateDMY(date)}. Select any
+                time below to log an extra lobby (e.g. <strong>-L2</strong>).
+              </span>
             </div>
-          ) : (
-            <form onSubmit={handleReviewSubmit} className="space-y-5">
-              {/* Lobby Time Dropdown */}
-              <div>
-                <label
-                  htmlFor="lobby-select"
-                  className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-zinc-400"
-                >
-                  Lobby time
-                </label>
-                <select
-                  id="lobby-select"
-                  value={lobbyId}
-                  onChange={(e) => handleLobbyChange(e.target.value)}
-                  className="dark-input min-h-[50px] w-full rounded-2xl border px-3.5 py-2.5 font-semibold transition"
-                >
-                  {lobbies.map((l) => (
-                    <option
-                      key={l.lobbyId}
-                      value={l.lobbyId}
-                      disabled={Boolean(l.entry)}
-                    >
-                      {l.label} ({l.typeName})
-                      {l.entry ? " — Filled" : ""}
+          )}
+
+          <form onSubmit={handleReviewSubmit} className="space-y-5">
+            {/* Lobby Time Dropdown (always selectable to add -L2, -L3, ...) */}
+            <div>
+              <label
+                htmlFor="lobby-select"
+                className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-zinc-400"
+              >
+                Lobby time
+              </label>
+              <select
+                id="lobby-select"
+                value={lobbyId}
+                onChange={(e) => handleLobbyChange(e.target.value)}
+                className="dark-input min-h-[50px] w-full rounded-2xl border px-3.5 py-2.5 font-semibold transition"
+              >
+                {lobbies.map((l) => {
+                  const nextNum = getNextLobbyNumber(
+                    l.entries.map((e) => e.lobbyNumber)
+                  );
+                  return (
+                    <option key={l.lobbyId} value={l.lobbyId}>
+                      {formatLobbyFullLabel(l.label, l.typeName, nextNum)}
+                      {nextNum > 1 ? " (extra lobby)" : ""}
                     </option>
-                  ))}
-                </select>
-              </div>
+                  );
+                })}
+              </select>
+              {selectedNextNumber > 1 && selectedLobby && (
+                <p className="animate-pop-in mt-2 rounded-xl border border-indigo-400/30 bg-indigo-500/15 px-3.5 py-2 text-xs font-medium text-indigo-200">
+                  This time already has{" "}
+                  <strong className="text-white">
+                    {selectedLobby.entries.length}
+                  </strong>{" "}
+                  {selectedLobby.entries.length === 1 ? "entry" : "entries"}. It
+                  will be saved as{" "}
+                  <strong className="text-amber-300">
+                    {selectedDisplayLabel}
+                  </strong>
+                  .
+                </p>
+              )}
+            </div>
 
               {/* Did it run? */}
               <div>
@@ -941,13 +1009,13 @@ export function UserDashboard({
 
               <button
                 type="submit"
-                disabled={Boolean(selectedLobby?.entry)}
-                className="animate-shimmer flex min-h-[52px] w-full items-center justify-center rounded-2xl bg-gradient-to-r from-indigo-500 via-violet-500 to-indigo-500 px-4 py-3 text-base font-bold text-white shadow-lg shadow-indigo-500/30 transition-all duration-200 hover:shadow-indigo-400/45 active:scale-[0.98] disabled:opacity-50"
+                className="animate-shimmer flex min-h-[52px] w-full items-center justify-center rounded-2xl bg-gradient-to-r from-indigo-500 via-violet-500 to-indigo-500 px-4 py-3 text-base font-bold text-white shadow-lg shadow-indigo-500/30 transition-all duration-200 hover:shadow-indigo-400/45 active:scale-[0.98]"
               >
-                Review &amp; Submit
+                {selectedNextNumber > 1
+                  ? `Review & Submit (${getLobbySuffix(selectedNextNumber)})`
+                  : "Review & Submit"}
               </button>
             </form>
-          )}
         </section>
 
         {/* My Filled Lobbies List */}
@@ -960,37 +1028,77 @@ export function UserDashboard({
               My filled lobbies
             </h2>
             <span className="rounded-full border border-white/10 bg-white/[0.06] px-3 py-1 text-xs font-bold tabular-nums text-zinc-300">
-              {filledCount} / {lobbies.length} filled
+              {uniqueFilledCount} / {lobbies.length} filled
+              {extraEntriesCount > 0 ? ` (+${extraEntriesCount})` : ""}
             </span>
           </div>
 
           <div className="space-y-2.5">
-            {lobbies.map((lobby, idx) => {
-              const entry = lobby.entry;
-              const isCancelled = entry?.status === "CANCELLED";
-              return (
-                <article
-                  key={lobby.lobbyId}
-                  style={{ animationDelay: `${idx * 35}ms` }}
-                  className={`card-lift glass-card animate-fade-in-up rounded-2xl border p-4 ${
-                    entry
-                      ? isCancelled
+            {lobbies.flatMap((lobby, idx) => {
+              const nextNum = getNextLobbyNumber(
+                lobby.entries.map((e) => e.lobbyNumber)
+              );
+
+              if (lobby.entries.length === 0) {
+                return [
+                  <article
+                    key={lobby.lobbyId}
+                    style={{ animationDelay: `${idx * 35}ms` }}
+                    className="card-lift glass-card animate-fade-in-up rounded-2xl border border-dashed border-white/15 bg-white/[0.02] p-4"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="flex items-center gap-1.5 font-bold text-white">
+                            <Clock className="h-3.5 w-3.5 text-indigo-400" />
+                            {lobby.label}
+                          </span>
+                          <LobbyTypeBadge typeName={lobby.typeName} />
+                        </div>
+                        <p className="mt-1 text-xs font-medium text-zinc-500">
+                          Not filled yet
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => jumpToLobby(lobby)}
+                        className="rounded-full border border-indigo-400/40 bg-indigo-500/15 px-3.5 py-1.5 text-xs font-bold text-indigo-300 transition hover:bg-indigo-500 hover:text-white active:scale-95"
+                      >
+                        Fill
+                      </button>
+                    </div>
+                  </article>,
+                ];
+              }
+
+              return lobby.entries.map((entry, entryIdx) => {
+                const isCancelled = entry.status === "CANCELLED";
+                const isLastForLobby = entryIdx === lobby.entries.length - 1;
+                return (
+                  <article
+                    key={entry.id}
+                    style={{ animationDelay: `${(idx + entryIdx) * 30}ms` }}
+                    className={`card-lift glass-card animate-fade-in-up rounded-2xl border p-4 ${
+                      isCancelled
                         ? "border-l-4 border-l-rose-500"
                         : "border-l-4 border-l-emerald-400"
-                      : "border-dashed border-white/15 bg-white/[0.02]"
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="flex items-center gap-1.5 font-bold text-white">
-                          <Clock className="h-3.5 w-3.5 text-indigo-400" />
-                          {lobby.label}
-                        </span>
-                        <LobbyTypeBadge typeName={lobby.typeName} />
-                      </div>
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="flex items-center gap-1.5 font-bold text-white">
+                            <Clock className="h-3.5 w-3.5 text-indigo-400" />
+                            {formatLobbyTimeLabel(lobby.label, entry.lobbyNumber)}
+                          </span>
+                          <LobbyTypeBadge typeName={lobby.typeName} />
+                          {entry.lobbyNumber > 1 && (
+                            <span className="rounded-lg border border-amber-400/35 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                              {getLobbySuffix(entry.lobbyNumber)}
+                            </span>
+                          )}
+                        </div>
 
-                      {entry ? (
                         <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
                           <span
                             className={`rounded-full px-2.5 py-0.5 font-bold ${
@@ -1011,32 +1119,26 @@ export function UserDashboard({
                             </span>
                           )}
                         </div>
-                      ) : (
-                        <p className="mt-1 text-xs font-medium text-zinc-500">
-                          Not filled yet
-                        </p>
-                      )}
-                    </div>
+                      </div>
 
-                    <div className="flex shrink-0 flex-col items-end gap-1.5">
-                      {entry ? (
+                      <div className="flex shrink-0 flex-col items-end gap-1.5">
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-bold text-emerald-300 ring-1 ring-emerald-500/30">
                           <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                           Filled
                         </span>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => jumpToLobby(lobby)}
-                          className="rounded-full border border-indigo-400/40 bg-indigo-500/15 px-3.5 py-1.5 text-xs font-bold text-indigo-300 transition hover:bg-indigo-500 hover:text-white active:scale-95"
-                        >
-                          Fill
-                        </button>
-                      )}
+                        {isLastForLobby && (
+                          <button
+                            type="button"
+                            onClick={() => jumpToLobby(lobby)}
+                            className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.05] px-2.5 py-1 text-[11px] font-bold text-indigo-300 transition hover:border-indigo-400/50 hover:bg-indigo-500/20 active:scale-95"
+                          >
+                            <Plus className="h-3 w-3" />
+                            Add {getLobbySuffix(nextNum)}
+                          </button>
+                        )}
+                      </div>
                     </div>
-                  </div>
 
-                  {entry && (
                     <div className="mt-3 space-y-3 border-t border-white/10 pt-3">
                       <div className="flex items-center justify-between gap-2">
                         <div className="text-sm text-zinc-300">
@@ -1062,7 +1164,7 @@ export function UserDashboard({
                         <button
                           type="button"
                           onClick={() => {
-                            setRemarkTarget(lobby);
+                            setRemarkTarget({ lobby, entry });
                             setRemarkText("");
                             setRemarkError(null);
                           }}
@@ -1102,9 +1204,9 @@ export function UserDashboard({
                         </div>
                       )}
                     </div>
-                  )}
-                </article>
-              );
+                  </article>
+                );
+              });
             })}
           </div>
         </section>
@@ -1129,7 +1231,7 @@ export function UserDashboard({
               <div className="flex justify-between px-4 py-3">
                 <dt className="text-zinc-400">Lobby</dt>
                 <dd className="font-bold text-white">
-                  {selectedLobby?.label} ({selectedLobby?.typeName})
+                  {selectedDisplayLabel}
                 </dd>
               </div>
               <div className="flex justify-between px-4 py-3">
@@ -1224,7 +1326,11 @@ export function UserDashboard({
         title="Request a change"
         subtitle={
           remarkTarget
-            ? `${formatDateDisplay(date)} · ${remarkTarget.label} (${remarkTarget.typeName})`
+            ? `${formatDateDisplay(date)} · ${formatLobbyFullLabel(
+                remarkTarget.lobby.label,
+                remarkTarget.lobby.typeName,
+                remarkTarget.entry.lobbyNumber
+              )}`
             : undefined
         }
       >

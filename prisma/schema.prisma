@@ -81,6 +81,8 @@ model Entry {
   /// Calendar date in Asia/Kolkata formatted as YYYY-MM-DD
   date            String          @db.VarChar(10)
   lobbyId         String          @map("lobby_id")
+  /// 1 for the first entry of a lobby on a date, 2 for -L2, 3 for -L3, etc.
+  lobbyNumber     Int             @default(1) @map("lobby_number")
   status          EntryStatus     @default(RAN)
   mode            EntryMode       @default(SOLO)
   composition     SlotComposition @default(SAME)
@@ -97,7 +99,8 @@ model Entry {
   slotGroups  SlotGroup[]
   remarks     Remark[]
 
-  @@unique([date, lobbyId], name: "unique_entry_date_lobby")
+  @@unique([date, lobbyId, lobbyNumber], name: "unique_entry_date_lobby_number")
+  @@index([date, lobbyId])
   @@index([date])
   @@map("entries")
 }

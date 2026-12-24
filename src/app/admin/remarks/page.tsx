@@ -41,6 +41,7 @@ export default async function AdminRemarksPage() {
         id: r.entry.id,
         date: r.entry.date,
         lobbyLabel: r.entry.lobby.label,
+        lobbyNumber: r.entry.lobbyNumber,
         typeName: r.entry.lobby.lobbyType.name,
         status: r.entry.status,
         mode: r.entry.mode,

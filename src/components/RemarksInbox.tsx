@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Loader2, Pencil, Trash2, XCircle } from "lucide-react";
 import { formatDateDMY, formatDateTimeIST } from "@/lib/dates";
+import { formatLobbyFullLabel, formatLobbyTimeLabel, getLobbySuffix } from "@/lib/lobby";
 import { formatSlotGroups } from "@/lib/profit";
 import {
   LobbyTypeBadge,
@@ -29,6 +30,7 @@ export interface AdminRemarkItem {
     id: string;
     date: string;
     lobbyLabel: string;
+    lobbyNumber: number;
     typeName: string;
     status: "RAN" | "CANCELLED";
     mode: "SOLO" | "COLAB";
@@ -170,8 +172,14 @@ export function RemarksInbox({ remarks }: { remarks: AdminRemarkItem[] }) {
                     href={`/admin?date=${r.entry.date}`}
                     className="font-bold tabular-nums text-white hover:text-indigo-300 hover:underline"
                   >
-                    {formatDateDMY(r.entry.date)} · {r.entry.lobbyLabel}
+                    {formatDateDMY(r.entry.date)} ·{" "}
+                    {formatLobbyTimeLabel(r.entry.lobbyLabel, r.entry.lobbyNumber)}
                   </Link>
+                  {r.entry.lobbyNumber > 1 && (
+                    <span className="rounded-md border border-amber-400/35 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                      {getLobbySuffix(r.entry.lobbyNumber)}
+                    </span>
+                  )}
                   <LobbyTypeBadge typeName={r.entry.typeName} />
                 </div>
                 <span className="text-xs tabular-nums text-zinc-500">
@@ -225,6 +233,7 @@ export function RemarksInbox({ remarks }: { remarks: AdminRemarkItem[] }) {
                         id: r.entry.id,
                         date: r.entry.date,
                         lobbyLabel: r.entry.lobbyLabel,
+                        lobbyNumber: r.entry.lobbyNumber,
                         typeName: r.entry.typeName,
                         status: r.entry.status,
                         mode: r.entry.mode,
@@ -326,7 +335,11 @@ export function RemarksInbox({ remarks }: { remarks: AdminRemarkItem[] }) {
         }
         subtitle={
           resolveTarget
-            ? `${formatDateDMY(resolveTarget.remark.entry.date)} · ${resolveTarget.remark.entry.lobbyLabel} (${resolveTarget.remark.entry.typeName})`
+            ? `${formatDateDMY(resolveTarget.remark.entry.date)} · ${formatLobbyFullLabel(
+                resolveTarget.remark.entry.lobbyLabel,
+                resolveTarget.remark.entry.typeName,
+                resolveTarget.remark.entry.lobbyNumber
+              )}`
             : undefined
         }
       >

@@ -15,10 +15,15 @@ import {
   TrendingUp,
   Wallet,
 } from "lucide-react";
-import type { AdminLobbyRow } from "@/lib/queries";
+import type { AdminEntryItem, AdminLobbyRow } from "@/lib/queries";
 import type { DayProfitSummary } from "@/lib/profit";
 import { formatRupees, formatSlotGroups } from "@/lib/profit";
 import { formatDateDisplay, formatDateDMY, shiftDateString } from "@/lib/dates";
+import {
+  formatLobbyFullLabel,
+  formatLobbyTimeLabel,
+  getLobbySuffix,
+} from "@/lib/lobby";
 import { LobbyTypeBadge, ProfitText } from "@/components/Badges";
 import { DatePickerDMY } from "@/components/DatePickerDMY";
 import { Modal } from "@/components/Modal";
@@ -32,6 +37,8 @@ interface AdminDayViewProps {
   date: string;
   rows: AdminLobbyRow[];
   summary: DayProfitSummary;
+  uniqueFilledCount: number;
+  extraEntriesCount: number;
   pendingRemarksTotal: number;
 }
 
@@ -40,18 +47,23 @@ export function AdminDayView({
   date,
   rows,
   summary,
+  uniqueFilledCount,
+  extraEntriesCount,
   pendingRemarksTotal,
 }: AdminDayViewProps) {
   const router = useRouter();
   const [editingEntry, setEditingEntry] = useState<EditableEntryData | null>(
     null
   );
-  const [deleteTarget, setDeleteTarget] = useState<AdminLobbyRow | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{
+    row: AdminLobbyRow;
+    entry: AdminEntryItem;
+  } | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   async function handleConfirmDelete() {
-    if (!deleteTarget?.entry) return;
+    if (!deleteTarget) return;
     setDeleting(true);
     setDeleteError(null);
     try {
@@ -77,25 +89,25 @@ export function AdminDayView({
     router.push(target === todayIST ? "/admin" : `/admin?date=${target}`);
   }
 
-  function openEdit(row: AdminLobbyRow) {
-    if (!row.entry) return;
+  function openEdit(row: AdminLobbyRow, entry: AdminEntryItem) {
     setEditingEntry({
-      id: row.entry.id,
-      date: row.entry.date,
+      id: entry.id,
+      date: entry.date,
       lobbyLabel: row.label,
+      lobbyNumber: entry.lobbyNumber,
       typeName: row.typeName,
-      status: row.entry.status,
-      mode: row.entry.mode,
-      composition: row.entry.composition,
-      ppCost: row.entry.ppCost,
-      maintenanceCost: row.entry.maintenanceCost,
-      slotGroups: row.entry.slotGroups,
+      status: entry.status,
+      mode: entry.mode,
+      composition: entry.composition,
+      ppCost: entry.ppCost,
+      maintenanceCost: entry.maintenanceCost,
+      slotGroups: entry.slotGroups,
     });
   }
 
   const totalIsLoss = summary.totalShare < 0;
   const fillPct = rows.length
-    ? Math.round((summary.filledCount / rows.length) * 100)
+    ? Math.round((uniqueFilledCount / rows.length) * 100)
     : 0;
   const costRatio =
     summary.totalCollection > 0
@@ -218,7 +230,7 @@ export function AdminDayView({
             Lobbies filled
           </p>
           <p className="mt-1.5 text-2xl font-extrabold tabular-nums text-white">
-            {summary.filledCount}{" "}
+            {uniqueFilledCount}{" "}
             <span className="text-base font-semibold text-zinc-500">
               / {rows.length}
             </span>
@@ -229,9 +241,16 @@ export function AdminDayView({
               className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500 transition-all duration-500"
             />
           </div>
-          {summary.cancelledCount > 0 && (
-            <p className="mt-1.5 text-xs font-semibold text-rose-400">
-              {summary.cancelledCount} cancelled
+          {(extraEntriesCount > 0 || summary.cancelledCount > 0) && (
+            <p className="mt-1.5 flex flex-wrap gap-x-2 text-xs font-semibold">
+              {extraEntriesCount > 0 && (
+                <span className="text-amber-300">+{extraEntriesCount} extra</span>
+              )}
+              {summary.cancelledCount > 0 && (
+                <span className="text-rose-400">
+                  {summary.cancelledCount} cancelled
+                </span>
+              )}
             </p>
           )}
         </div>
@@ -294,10 +313,9 @@ export function AdminDayView({
               </tr>
             </thead>
             <tbody className="divide-y divide-white/[0.06]">
-              {rows.map((row) => {
-                const e = row.entry;
-                if (!e) {
-                  return (
+              {rows.flatMap((row) => {
+                if (row.entries.length === 0) {
+                  return [
                     <tr key={row.lobbyId} className="text-zinc-500">
                       <td className="whitespace-nowrap px-4 py-3.5 font-semibold text-zinc-400">
                         {row.label}
@@ -308,99 +326,111 @@ export function AdminDayView({
                       <td colSpan={8} className="px-3 py-3.5 text-xs italic">
                         Not filled — counts as ₹0
                       </td>
-                    </tr>
-                  );
+                    </tr>,
+                  ];
                 }
 
-                return (
-                  <tr
-                    key={row.lobbyId}
-                    className={`transition-colors ${
-                      e.status === "CANCELLED"
-                        ? "bg-rose-500/[0.06] hover:bg-rose-500/[0.11]"
-                        : "hover:bg-white/[0.04]"
-                    }`}
-                  >
-                    <td className="whitespace-nowrap px-4 py-3.5 font-bold text-white">
-                      <div className="flex items-center gap-1.5">
-                        <span>{row.label}</span>
-                        {e.pendingRemarksCount > 0 && (
-                          <Link
-                            href="/admin/remarks"
-                            title="Pending remark"
-                            className="inline-flex items-center rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-300 ring-1 ring-amber-400/35"
-                          >
-                            {e.pendingRemarksCount} rem
-                          </Link>
+                return row.entries.map((e) => {
+                  const fullLabel = formatLobbyFullLabel(
+                    row.label,
+                    row.typeName,
+                    e.lobbyNumber
+                  );
+                  return (
+                    <tr
+                      key={e.id}
+                      className={`transition-colors ${
+                        e.status === "CANCELLED"
+                          ? "bg-rose-500/[0.06] hover:bg-rose-500/[0.11]"
+                          : "hover:bg-white/[0.04]"
+                      }`}
+                    >
+                      <td className="whitespace-nowrap px-4 py-3.5 font-bold text-white">
+                        <div className="flex items-center gap-1.5">
+                          <span>{formatLobbyTimeLabel(row.label, e.lobbyNumber)}</span>
+                          {e.lobbyNumber > 1 && (
+                            <span className="inline-flex items-center rounded-md border border-amber-400/35 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                              {getLobbySuffix(e.lobbyNumber)}
+                            </span>
+                          )}
+                          {e.pendingRemarksCount > 0 && (
+                            <Link
+                              href="/admin/remarks"
+                              title="Pending remark"
+                              className="inline-flex items-center rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-300 ring-1 ring-amber-400/35"
+                            >
+                              {e.pendingRemarksCount} rem
+                            </Link>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-3 py-3.5">
+                        <LobbyTypeBadge typeName={row.typeName} />
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3.5">
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                            e.mode === "COLAB"
+                              ? "bg-amber-500/20 text-amber-300 ring-1 ring-amber-400/30"
+                              : "bg-white/10 text-zinc-300"
+                          }`}
+                        >
+                          {e.mode === "COLAB" ? "Colab" : "Solo"}
+                        </span>
+                      </td>
+                      <td className="px-3 py-3.5 tabular-nums">
+                        {e.status === "CANCELLED" ? (
+                          <span className="rounded-full bg-rose-500/20 px-2.5 py-0.5 text-xs font-bold text-rose-300 ring-1 ring-rose-500/30">
+                            Cancelled
+                          </span>
+                        ) : (
+                          <span className="font-medium text-zinc-200">
+                            {formatSlotGroups(e.slotGroups)}
+                          </span>
                         )}
-                      </div>
-                    </td>
-                    <td className="px-3 py-3.5">
-                      <LobbyTypeBadge typeName={row.typeName} />
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-3.5">
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
-                          e.mode === "COLAB"
-                            ? "bg-amber-500/20 text-amber-300 ring-1 ring-amber-400/30"
-                            : "bg-white/10 text-zinc-300"
-                        }`}
-                      >
-                        {e.mode === "COLAB" ? "Colab" : "Solo"}
-                      </span>
-                    </td>
-                    <td className="px-3 py-3.5 tabular-nums">
-                      {e.status === "CANCELLED" ? (
-                        <span className="rounded-full bg-rose-500/20 px-2.5 py-0.5 text-xs font-bold text-rose-300 ring-1 ring-rose-500/30">
-                          Cancelled
-                        </span>
-                      ) : (
-                        <span className="font-medium text-zinc-200">
-                          {formatSlotGroups(e.slotGroups)}
-                        </span>
-                      )}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-3.5 text-right font-medium tabular-nums text-zinc-200">
-                      {formatRupees(e.collection)}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-3.5 text-right tabular-nums text-zinc-400">
-                      {formatRupees(e.ppCost)}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-3.5 text-right tabular-nums text-zinc-400">
-                      {formatRupees(e.maintenanceCost)}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-3.5 text-right">
-                      <ProfitText amount={e.lobbyProfit} withSymbol={false} />
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-3.5 text-right">
-                      <ProfitText amount={e.share} withSymbol={true} />
-                    </td>
-                    <td className="px-3 py-3.5 text-right">
-                      <div className="inline-flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => openEdit(row)}
-                          className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/[0.06] px-2.5 py-1.5 text-xs font-bold text-zinc-200 transition hover:border-indigo-400/50 hover:bg-indigo-500/20 hover:text-indigo-200 active:scale-95"
-                        >
-                          <Pencil className="h-3 w-3" />
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setDeleteError(null);
-                            setDeleteTarget(row);
-                          }}
-                          aria-label={`Delete ${row.label} (${row.typeName})`}
-                          title="Delete record"
-                          className="inline-flex items-center justify-center rounded-xl border border-rose-500/30 bg-rose-500/10 p-1.5 text-rose-300 transition hover:bg-rose-500/25 active:scale-95"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3.5 text-right font-medium tabular-nums text-zinc-200">
+                        {formatRupees(e.collection)}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3.5 text-right tabular-nums text-zinc-400">
+                        {formatRupees(e.ppCost)}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3.5 text-right tabular-nums text-zinc-400">
+                        {formatRupees(e.maintenanceCost)}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3.5 text-right">
+                        <ProfitText amount={e.lobbyProfit} withSymbol={false} />
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3.5 text-right">
+                        <ProfitText amount={e.share} withSymbol={true} />
+                      </td>
+                      <td className="px-3 py-3.5 text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openEdit(row, e)}
+                            className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/[0.06] px-2.5 py-1.5 text-xs font-bold text-zinc-200 transition hover:border-indigo-400/50 hover:bg-indigo-500/20 hover:text-indigo-200 active:scale-95"
+                          >
+                            <Pencil className="h-3 w-3" />
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDeleteError(null);
+                              setDeleteTarget({ row, entry: e });
+                            }}
+                            aria-label={`Delete ${fullLabel}`}
+                            title="Delete record"
+                            className="inline-flex items-center justify-center rounded-xl border border-rose-500/30 bg-rose-500/10 p-1.5 text-rose-300 transition hover:bg-rose-500/25 active:scale-95"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                });
               })}
             </tbody>
           </table>
@@ -409,10 +439,9 @@ export function AdminDayView({
 
       {/* Mobile Cards */}
       <section className="space-y-2.5 md:hidden">
-        {rows.map((row, idx) => {
-          const e = row.entry;
-          if (!e) {
-            return (
+        {rows.flatMap((row, idx) => {
+          if (row.entries.length === 0) {
+            return [
               <div
                 key={row.lobbyId}
                 className="flex items-center justify-between rounded-2xl border border-dashed border-white/15 bg-white/[0.02] px-4 py-3.5 text-sm"
@@ -424,129 +453,141 @@ export function AdminDayView({
                 <span className="text-xs font-medium text-zinc-600">
                   Not filled
                 </span>
-              </div>
-            );
+              </div>,
+            ];
           }
 
-          return (
-            <article
-              key={row.lobbyId}
-              style={{ animationDelay: `${idx * 35}ms` }}
-              className={`card-lift glass-card animate-fade-in-up rounded-2xl border p-4 shadow-lg shadow-black/40 ${
-                e.status === "CANCELLED"
-                  ? "border-l-4 border-l-rose-500"
-                  : e.share < 0
-                  ? "border-l-4 border-l-rose-400"
-                  : "border-l-4 border-l-emerald-400"
-              }`}
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="font-extrabold text-white">
-                      {row.label}
-                    </span>
-                    <LobbyTypeBadge typeName={row.typeName} />
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                        e.mode === "COLAB"
-                          ? "bg-amber-500/20 text-amber-300"
-                          : "bg-white/10 text-zinc-300"
-                      }`}
-                    >
-                      {e.mode === "COLAB" ? "Colab" : "Solo"}
-                    </span>
-                    {e.status === "CANCELLED" && (
-                      <span className="rounded-full bg-rose-500/20 px-2 py-0.5 text-[11px] font-bold text-rose-300">
-                        Cancelled
+          return row.entries.map((e, entryIdx) => {
+            const fullLabel = formatLobbyFullLabel(
+              row.label,
+              row.typeName,
+              e.lobbyNumber
+            );
+            return (
+              <article
+                key={e.id}
+                style={{ animationDelay: `${(idx + entryIdx) * 30}ms` }}
+                className={`card-lift glass-card animate-fade-in-up rounded-2xl border p-4 shadow-lg shadow-black/40 ${
+                  e.status === "CANCELLED"
+                    ? "border-l-4 border-l-rose-500"
+                    : e.share < 0
+                    ? "border-l-4 border-l-rose-400"
+                    : "border-l-4 border-l-emerald-400"
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-extrabold text-white">
+                        {formatLobbyTimeLabel(row.label, e.lobbyNumber)}
                       </span>
-                    )}
+                      <LobbyTypeBadge typeName={row.typeName} />
+                      {e.lobbyNumber > 1 && (
+                        <span className="rounded-md border border-amber-400/35 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                          {getLobbySuffix(e.lobbyNumber)}
+                        </span>
+                      )}
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                          e.mode === "COLAB"
+                            ? "bg-amber-500/20 text-amber-300"
+                            : "bg-white/10 text-zinc-300"
+                        }`}
+                      >
+                        {e.mode === "COLAB" ? "Colab" : "Solo"}
+                      </span>
+                      {e.status === "CANCELLED" && (
+                        <span className="rounded-full bg-rose-500/20 px-2 py-0.5 text-[11px] font-bold text-rose-300">
+                          Cancelled
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1 text-xs font-medium tabular-nums text-zinc-400">
+                      {e.status === "CANCELLED"
+                        ? "No slots collected"
+                        : formatSlotGroups(e.slotGroups, true)}
+                    </p>
                   </div>
-                  <p className="mt-1 text-xs font-medium tabular-nums text-zinc-400">
-                    {e.status === "CANCELLED"
-                      ? "No slots collected"
-                      : formatSlotGroups(e.slotGroups, true)}
-                  </p>
+
+                  <div className="text-right">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                      Your share
+                    </p>
+                    <p className="text-lg leading-tight">
+                      <ProfitText amount={e.share} />
+                    </p>
+                  </div>
                 </div>
 
-                <div className="text-right">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-                    Your share
-                  </p>
-                  <p className="text-lg leading-tight">
-                    <ProfitText amount={e.share} />
-                  </p>
+                <div className="mt-3 grid grid-cols-4 gap-2 rounded-xl border border-white/[0.06] bg-black/40 px-2 py-2 text-center text-xs">
+                  <div>
+                    <span className="block text-[10px] font-semibold uppercase text-zinc-500">
+                      Coll.
+                    </span>
+                    <span className="font-bold tabular-nums text-zinc-200">
+                      {formatRupees(e.collection)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] font-semibold uppercase text-zinc-500">
+                      PP
+                    </span>
+                    <span className="font-bold tabular-nums text-zinc-300">
+                      {formatRupees(e.ppCost)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] font-semibold uppercase text-zinc-500">
+                      Maint.
+                    </span>
+                    <span className="font-bold tabular-nums text-zinc-300">
+                      {formatRupees(e.maintenanceCost)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] font-semibold uppercase text-zinc-500">
+                      Profit
+                    </span>
+                    <ProfitText amount={e.lobbyProfit} withSymbol={false} />
+                  </div>
                 </div>
-              </div>
 
-              <div className="mt-3 grid grid-cols-4 gap-2 rounded-xl border border-white/[0.06] bg-black/40 px-2 py-2 text-center text-xs">
-                <div>
-                  <span className="block text-[10px] font-semibold uppercase text-zinc-500">
-                    Coll.
-                  </span>
-                  <span className="font-bold tabular-nums text-zinc-200">
-                    {formatRupees(e.collection)}
-                  </span>
+                <div className="mt-2.5 flex items-center justify-between pt-1">
+                  {e.pendingRemarksCount > 0 ? (
+                    <Link
+                      href="/admin/remarks"
+                      className="rounded-lg bg-amber-500/20 px-2.5 py-1 text-xs font-bold text-amber-300 ring-1 ring-amber-400/35"
+                    >
+                      {e.pendingRemarksCount} pending remark
+                    </Link>
+                  ) : (
+                    <span />
+                  )}
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => openEdit(row, e)}
+                      className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-bold text-zinc-200 active:scale-95"
+                    >
+                      <Pencil className="h-3 w-3" />
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDeleteError(null);
+                        setDeleteTarget({ row, entry: e });
+                      }}
+                      aria-label={`Delete ${fullLabel}`}
+                      className="inline-flex items-center gap-1 rounded-xl border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-xs font-bold text-rose-300 active:scale-95"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
-                <div>
-                  <span className="block text-[10px] font-semibold uppercase text-zinc-500">
-                    PP
-                  </span>
-                  <span className="font-bold tabular-nums text-zinc-300">
-                    {formatRupees(e.ppCost)}
-                  </span>
-                </div>
-                <div>
-                  <span className="block text-[10px] font-semibold uppercase text-zinc-500">
-                    Maint.
-                  </span>
-                  <span className="font-bold tabular-nums text-zinc-300">
-                    {formatRupees(e.maintenanceCost)}
-                  </span>
-                </div>
-                <div>
-                  <span className="block text-[10px] font-semibold uppercase text-zinc-500">
-                    Profit
-                  </span>
-                  <ProfitText amount={e.lobbyProfit} withSymbol={false} />
-                </div>
-              </div>
-
-              <div className="mt-2.5 flex items-center justify-between pt-1">
-                {e.pendingRemarksCount > 0 ? (
-                  <Link
-                    href="/admin/remarks"
-                    className="rounded-lg bg-amber-500/20 px-2.5 py-1 text-xs font-bold text-amber-300 ring-1 ring-amber-400/35"
-                  >
-                    {e.pendingRemarksCount} pending remark
-                  </Link>
-                ) : (
-                  <span />
-                )}
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => openEdit(row)}
-                    className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-bold text-zinc-200 active:scale-95"
-                  >
-                    <Pencil className="h-3 w-3" />
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDeleteError(null);
-                      setDeleteTarget(row);
-                    }}
-                    aria-label={`Delete ${row.label} (${row.typeName})`}
-                    className="inline-flex items-center gap-1 rounded-xl border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-xs font-bold text-rose-300 active:scale-95"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-            </article>
-          );
+              </article>
+            );
+          });
         })}
       </section>
 
@@ -563,11 +604,15 @@ export function AdminDayView({
         title="Delete lobby record"
         subtitle={
           deleteTarget
-            ? `${formatDateDMY(date)} · ${deleteTarget.label} (${deleteTarget.typeName})`
+            ? `${formatDateDMY(date)} · ${formatLobbyFullLabel(
+                deleteTarget.row.label,
+                deleteTarget.row.typeName,
+                deleteTarget.entry.lobbyNumber
+              )}`
             : undefined
         }
       >
-        {deleteTarget?.entry && (
+        {deleteTarget && (
           <div className="space-y-4">
             {deleteError && (
               <div className="flex items-start gap-2 rounded-xl border border-rose-500/35 bg-rose-500/15 px-3 py-2 text-sm text-rose-200">
@@ -578,9 +623,8 @@ export function AdminDayView({
 
             <p className="text-sm text-zinc-300">
               This will permanently delete this entry, all of its slot rows, and
-              any attached remarks. The lobby will become{" "}
-              <strong className="text-white">Not filled</strong> again and the
-              day&apos;s profit will recalculate immediately.
+              any attached remarks. The day&apos;s profit will recalculate
+              immediately.
             </p>
 
             <dl className="divide-y divide-white/10 rounded-2xl border border-white/10 bg-white/[0.04] text-xs">

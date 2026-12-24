@@ -77,7 +77,13 @@ export default async function AdminHistoryPage() {
                         </span>
                       </div>
                       <p className="mt-0.5 text-xs text-zinc-400">
-                        {day.filledCount} / 8 filled
+                        {day.uniqueFilledCount} / 8 filled
+                        {day.extraEntriesCount > 0 && (
+                          <span className="font-semibold text-amber-300">
+                            {" "}
+                            +{day.extraEntriesCount} extra
+                          </span>
+                        )}
                         {day.cancelledCount > 0 && (
                           <span className="font-semibold text-rose-400">
                             {" "}

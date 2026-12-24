@@ -1,6 +1,25 @@
 import { prisma } from "@/lib/prisma";
 import { calculateDayProfit, calculateEntryProfit } from "@/lib/profit";
 
+export interface UserEntryItem {
+  id: string;
+  date: string;
+  lobbyNumber: number;
+  status: "RAN" | "CANCELLED";
+  mode: "SOLO" | "COLAB";
+  composition: "SAME" | "MIXED";
+  createdAt: string;
+  slotGroups: Array<{ price: number; slots: number }>;
+  remarks: Array<{
+    id: string;
+    message: string;
+    status: "PENDING" | "DONE" | "REJECTED";
+    adminNote: string | null;
+    createdAt: string;
+    resolvedAt: string | null;
+  }>;
+}
+
 export interface UserLobbyRow {
   lobbyId: string;
   code: string;
@@ -8,23 +27,7 @@ export interface UserLobbyRow {
   sortOrder: number;
   typeName: string;
   defaultPrice: number;
-  entry: {
-    id: string;
-    date: string;
-    status: "RAN" | "CANCELLED";
-    mode: "SOLO" | "COLAB";
-    composition: "SAME" | "MIXED";
-    createdAt: string;
-    slotGroups: Array<{ price: number; slots: number }>;
-    remarks: Array<{
-      id: string;
-      message: string;
-      status: "PENDING" | "DONE" | "REJECTED";
-      adminNote: string | null;
-      createdAt: string;
-      resolvedAt: string | null;
-    }>;
-  } | null;
+  entries: UserEntryItem[];
 }
 
 /**
@@ -51,10 +54,12 @@ export async function getUserDayData(date: string): Promise<UserLobbyRow[]> {
     }),
     prisma.entry.findMany({
       where: { date },
+      orderBy: [{ lobbyNumber: "asc" }, { createdAt: "asc" }],
       select: {
         id: true,
         date: true,
         lobbyId: true,
+        lobbyNumber: true,
         status: true,
         mode: true,
         composition: true,
@@ -81,10 +86,18 @@ export async function getUserDayData(date: string): Promise<UserLobbyRow[]> {
     }),
   ]);
 
-  const entryByLobby = new Map(entries.map((e) => [e.lobbyId, e]));
+  const entriesByLobby = new Map<string, typeof entries>();
+  for (const e of entries) {
+    const bucket = entriesByLobby.get(e.lobbyId);
+    if (bucket) {
+      bucket.push(e);
+    } else {
+      entriesByLobby.set(e.lobbyId, [e]);
+    }
+  }
 
   return lobbies.map((lobby) => {
-    const entry = entryByLobby.get(lobby.id);
+    const lobbyEntries = entriesByLobby.get(lobby.id) ?? [];
     return {
       lobbyId: lobby.id,
       code: lobby.code,
@@ -92,27 +105,47 @@ export async function getUserDayData(date: string): Promise<UserLobbyRow[]> {
       sortOrder: lobby.sortOrder,
       typeName: lobby.lobbyType.name,
       defaultPrice: lobby.lobbyType.defaultPrice,
-      entry: entry
-        ? {
-            id: entry.id,
-            date: entry.date,
-            status: entry.status,
-            mode: entry.mode,
-            composition: entry.composition,
-            createdAt: entry.createdAt.toISOString(),
-            slotGroups: entry.slotGroups,
-            remarks: entry.remarks.map((r) => ({
-              id: r.id,
-              message: r.message,
-              status: r.status,
-              adminNote: r.adminNote,
-              createdAt: r.createdAt.toISOString(),
-              resolvedAt: r.resolvedAt ? r.resolvedAt.toISOString() : null,
-            })),
-          }
-        : null,
+      entries: lobbyEntries.map((entry) => ({
+        id: entry.id,
+        date: entry.date,
+        lobbyNumber: entry.lobbyNumber,
+        status: entry.status,
+        mode: entry.mode,
+        composition: entry.composition,
+        createdAt: entry.createdAt.toISOString(),
+        slotGroups: entry.slotGroups,
+        remarks: entry.remarks.map((r) => ({
+          id: r.id,
+          message: r.message,
+          status: r.status,
+          adminNote: r.adminNote,
+          createdAt: r.createdAt.toISOString(),
+          resolvedAt: r.resolvedAt ? r.resolvedAt.toISOString() : null,
+        })),
+      })),
     };
   });
+}
+
+export interface AdminEntryItem {
+  id: string;
+  date: string;
+  lobbyNumber: number;
+  status: "RAN" | "CANCELLED";
+  mode: "SOLO" | "COLAB";
+  composition: "SAME" | "MIXED";
+  ppCost: number;
+  maintenanceCost: number;
+  submittedBy: string;
+  createdAt: string;
+  updatedAt: string;
+  slotGroups: Array<{ price: number; slots: number }>;
+  collection: number;
+  totalCost: number;
+  lobbyProfit: number;
+  share: number;
+  totalSlots: number;
+  pendingRemarksCount: number;
 }
 
 export interface AdminLobbyRow {
@@ -120,25 +153,7 @@ export interface AdminLobbyRow {
   label: string;
   sortOrder: number;
   typeName: string;
-  entry: {
-    id: string;
-    date: string;
-    status: "RAN" | "CANCELLED";
-    mode: "SOLO" | "COLAB";
-    composition: "SAME" | "MIXED";
-    ppCost: number;
-    maintenanceCost: number;
-    submittedBy: string;
-    createdAt: string;
-    updatedAt: string;
-    slotGroups: Array<{ price: number; slots: number }>;
-    collection: number;
-    totalCost: number;
-    lobbyProfit: number;
-    share: number;
-    totalSlots: number;
-    pendingRemarksCount: number;
-  } | null;
+  entries: AdminEntryItem[];
 }
 
 export async function getAdminDayData(date: string) {
@@ -149,6 +164,7 @@ export async function getAdminDayData(date: string) {
     }),
     prisma.entry.findMany({
       where: { date },
+      orderBy: [{ lobbyNumber: "asc" }, { createdAt: "asc" }],
       include: {
         slotGroups: { orderBy: { sortOrder: "asc" } },
         submittedBy: { select: { username: true } },
@@ -161,53 +177,59 @@ export async function getAdminDayData(date: string) {
     prisma.remark.count({ where: { status: "PENDING" } }),
   ]);
 
-  const entryByLobby = new Map(entries.map((e) => [e.lobbyId, e]));
+  const entriesByLobby = new Map<string, typeof entries>();
+  for (const e of entries) {
+    const bucket = entriesByLobby.get(e.lobbyId);
+    if (bucket) {
+      bucket.push(e);
+    } else {
+      entriesByLobby.set(e.lobbyId, [e]);
+    }
+  }
+
+  let uniqueFilledCount = 0;
 
   const rows: AdminLobbyRow[] = lobbies.map((lobby) => {
-    const entry = entryByLobby.get(lobby.id);
-    if (!entry) {
-      return {
-        lobbyId: lobby.id,
-        label: lobby.label,
-        sortOrder: lobby.sortOrder,
-        typeName: lobby.lobbyType.name,
-        entry: null,
-      };
-    }
-    const calc = calculateEntryProfit({
-      status: entry.status,
-      mode: entry.mode,
-      ppCost: entry.ppCost,
-      maintenanceCost: entry.maintenanceCost,
-      slotGroups: entry.slotGroups,
-    });
+    const lobbyEntries = entriesByLobby.get(lobby.id) ?? [];
+    if (lobbyEntries.length > 0) uniqueFilledCount += 1;
+
     return {
       lobbyId: lobby.id,
       label: lobby.label,
       sortOrder: lobby.sortOrder,
       typeName: lobby.lobbyType.name,
-      entry: {
-        id: entry.id,
-        date: entry.date,
-        status: entry.status,
-        mode: entry.mode,
-        composition: entry.composition,
-        ppCost: entry.ppCost,
-        maintenanceCost: entry.maintenanceCost,
-        submittedBy: entry.submittedBy.username,
-        createdAt: entry.createdAt.toISOString(),
-        updatedAt: entry.updatedAt.toISOString(),
-        slotGroups: entry.slotGroups.map((sg) => ({
-          price: sg.price,
-          slots: sg.slots,
-        })),
-        collection: calc.collection,
-        totalCost: calc.totalCost,
-        lobbyProfit: calc.lobbyProfit,
-        share: calc.share,
-        totalSlots: calc.totalSlots,
-        pendingRemarksCount: entry.remarks.length,
-      },
+      entries: lobbyEntries.map((entry) => {
+        const calc = calculateEntryProfit({
+          status: entry.status,
+          mode: entry.mode,
+          ppCost: entry.ppCost,
+          maintenanceCost: entry.maintenanceCost,
+          slotGroups: entry.slotGroups,
+        });
+        return {
+          id: entry.id,
+          date: entry.date,
+          lobbyNumber: entry.lobbyNumber,
+          status: entry.status,
+          mode: entry.mode,
+          composition: entry.composition,
+          ppCost: entry.ppCost,
+          maintenanceCost: entry.maintenanceCost,
+          submittedBy: entry.submittedBy.username,
+          createdAt: entry.createdAt.toISOString(),
+          updatedAt: entry.updatedAt.toISOString(),
+          slotGroups: entry.slotGroups.map((sg) => ({
+            price: sg.price,
+            slots: sg.slots,
+          })),
+          collection: calc.collection,
+          totalCost: calc.totalCost,
+          lobbyProfit: calc.lobbyProfit,
+          share: calc.share,
+          totalSlots: calc.totalSlots,
+          pendingRemarksCount: entry.remarks.length,
+        };
+      }),
     };
   });
 
@@ -225,6 +247,8 @@ export async function getAdminDayData(date: string) {
     date,
     rows,
     summary,
+    uniqueFilledCount,
+    extraEntriesCount: Math.max(0, summary.filledCount - uniqueFilledCount),
     pendingRemarksTotal,
   };
 }
@@ -232,6 +256,8 @@ export async function getAdminDayData(date: string) {
 export interface HistoryDayRow {
   date: string;
   filledCount: number;
+  uniqueFilledCount: number;
+  extraEntriesCount: number;
   cancelledCount: number;
   totalCollection: number;
   totalCost: number;
@@ -259,6 +285,7 @@ export async function getAdminHistoryData(): Promise<HistoryDayRow[]> {
   }
 
   return Array.from(byDate.entries()).map(([date, dayEntries]) => {
+    const uniqueLobbies = new Set(dayEntries.map((e) => e.lobbyId)).size;
     const summary = calculateDayProfit(
       dayEntries.map((e) => ({
         status: e.status,
@@ -271,6 +298,8 @@ export async function getAdminHistoryData(): Promise<HistoryDayRow[]> {
     return {
       date,
       filledCount: summary.filledCount,
+      uniqueFilledCount: uniqueLobbies,
+      extraEntriesCount: Math.max(0, summary.filledCount - uniqueLobbies),
       cancelledCount: summary.cancelledCount,
       totalCollection: summary.totalCollection,
       totalCost: summary.totalCost,

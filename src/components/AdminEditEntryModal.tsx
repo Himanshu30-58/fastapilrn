@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, Eraser, Loader2, Plus, Trash2 } from "lucide-react";
 import { calculateEntryProfit, formatRupees } from "@/lib/profit";
 import { formatDateDMY } from "@/lib/dates";
+import { formatLobbyFullLabel } from "@/lib/lobby";
 import { MAX_SLOTS_PER_LOBBY } from "@/lib/validation";
 import { Modal } from "@/components/Modal";
 import { ProfitText } from "@/components/Badges";
@@ -12,6 +13,7 @@ export interface EditableEntryData {
   id: string;
   date: string;
   lobbyLabel: string;
+  lobbyNumber: number;
   typeName: string;
   status: "RAN" | "CANCELLED";
   mode: "SOLO" | "COLAB";
@@ -196,7 +198,11 @@ export function AdminEditEntryModal({
       title={entry?.resolveRemarkId ? "Edit entry & mark Done" : "Edit lobby entry"}
       subtitle={
         entry
-          ? `${formatDateDMY(entry.date)} · ${entry.lobbyLabel} (${entry.typeName})`
+          ? `${formatDateDMY(entry.date)} · ${formatLobbyFullLabel(
+              entry.lobbyLabel,
+              entry.typeName,
+              entry.lobbyNumber
+            )}`
           : undefined
       }
       maxWidthClass="max-w-lg"
@@ -520,7 +526,11 @@ export function AdminEditEntryModal({
                 <p className="text-xs font-medium text-rose-100">
                   Permanently delete{" "}
                   <strong>
-                    {entry.lobbyLabel} ({entry.typeName})
+                    {formatLobbyFullLabel(
+                      entry.lobbyLabel,
+                      entry.typeName,
+                      entry.lobbyNumber
+                    )}
                   </strong>{" "}
                   on <strong>{formatDateDMY(entry.date)}</strong>? All its slot
                   rows and remarks will be removed and day profit will
