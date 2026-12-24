@@ -33,8 +33,10 @@ export async function PATCH(
       return NextResponse.json({ error: "Entry not found." }, { status: 404 });
     }
 
-    const { status, mode, composition, slotGroups, adminNote, resolveRemarkId } =
+    const { status, mode, slotGroups, adminNote, resolveRemarkId } =
       parsed.data;
+    const normalizedComposition =
+      status === "CANCELLED" || slotGroups.length <= 1 ? "SAME" : "MIXED";
 
     // Keep the entry's snapshotted ppCost and maintenanceCost untouched
     // so historical days always preserve the costs they were originally saved with.
@@ -46,7 +48,7 @@ export async function PATCH(
         data: {
           status,
           mode,
-          composition: status === "CANCELLED" ? "SAME" : composition,
+          composition: normalizedComposition,
           slotGroups:
             status === "RAN"
               ? {
@@ -97,6 +99,46 @@ export async function PATCH(
     console.error("Admin edit entry error:", error);
     return NextResponse.json(
       { error: "Could not update entry." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(
+  _request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const user = await getSessionUser();
+  if (!user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (user.role !== "ADMIN") {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  const { id } = await context.params;
+
+  try {
+    const existing = await prisma.entry.findUnique({
+      where: { id },
+      select: { id: true, date: true },
+    });
+    if (!existing) {
+      return NextResponse.json({ error: "Entry not found." }, { status: 404 });
+    }
+
+    // Cascades in PostgreSQL automatically delete related slot_groups and remarks.
+    await prisma.entry.delete({ where: { id } });
+
+    return NextResponse.json({
+      ok: true,
+      deletedId: existing.id,
+      date: existing.date,
+    });
+  } catch (error) {
+    console.error("Admin delete entry error:", error);
+    return NextResponse.json(
+      { error: "Could not delete entry." },
       { status: 500 }
     );
   }

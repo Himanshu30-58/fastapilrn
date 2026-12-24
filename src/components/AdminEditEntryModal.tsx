@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertCircle, Loader2, Plus, Trash2 } from "lucide-react";
+import { AlertCircle, Eraser, Loader2, Plus, Trash2 } from "lucide-react";
 import { calculateEntryProfit, formatRupees } from "@/lib/profit";
 import { formatDateDMY } from "@/lib/dates";
 import { MAX_SLOTS_PER_LOBBY } from "@/lib/validation";
@@ -54,6 +54,8 @@ export function AdminEditEntryModal({
   const [adminNote, setAdminNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (!entry) return;
@@ -73,6 +75,8 @@ export function AdminEditEntryModal({
     }
     setAdminNote("");
     setError(null);
+    setConfirmDelete(false);
+    setDeleting(false);
   }, [entry]);
 
   const preview = useMemo(() => {
@@ -101,11 +105,10 @@ export function AdminEditEntryModal({
     if (!entry) return;
     setError(null);
 
-    let slotGroups: Array<{ price: number; slots: number }> = [];
+    const slotGroups: Array<{ price: number; slots: number }> = [];
     let finalComposition: "SAME" | "MIXED" = "SAME";
 
     if (status === "RAN") {
-      finalComposition = composition;
       const activeRows = composition === "SAME" ? rows.slice(0, 1) : rows;
       for (let i = 0; i < activeRows.length; i += 1) {
         const price = parsePositiveInt(activeRows[i].price);
@@ -115,16 +118,21 @@ export function AdminEditEntryModal({
           return;
         }
         if (slots === null || slots > MAX_SLOTS_PER_LOBBY) {
-          setError(`Row ${i + 1}: Slots must be between 1 and ${MAX_SLOTS_PER_LOBBY}.`);
+          setError(
+            `Row ${i + 1}: Slots must be between 1 and ${MAX_SLOTS_PER_LOBBY}.`
+          );
           return;
         }
         slotGroups.push({ price, slots });
       }
       const total = slotGroups.reduce((s, g) => s + g.slots, 0);
       if (total > MAX_SLOTS_PER_LOBBY) {
-        setError(`Total slots cannot exceed ${MAX_SLOTS_PER_LOBBY} (got ${total}).`);
+        setError(
+          `Total slots cannot exceed ${MAX_SLOTS_PER_LOBBY} (got ${total}).`
+        );
         return;
       }
+      finalComposition = slotGroups.length <= 1 ? "SAME" : "MIXED";
     }
 
     setSaving(true);
@@ -155,10 +163,36 @@ export function AdminEditEntryModal({
     }
   }
 
+  async function handleDeleteRecord() {
+    if (!entry) return;
+    setError(null);
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/admin/entries/${entry.id}`, {
+        method: "DELETE",
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setError(data.error || "Could not delete entry.");
+        setConfirmDelete(false);
+        return;
+      }
+      onSaved();
+      onClose();
+    } catch {
+      setError("Network error while deleting.");
+      setConfirmDelete(false);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  const busy = saving || deleting;
+
   return (
     <Modal
       open={Boolean(entry)}
-      onClose={() => !saving && onClose()}
+      onClose={() => !busy && onClose()}
       title={entry?.resolveRemarkId ? "Edit entry & mark Done" : "Edit lobby entry"}
       subtitle={
         entry
@@ -249,16 +283,18 @@ export function AdminEditEntryModal({
 
           {status === "RAN" && (
             <div className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3.5">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-bold uppercase tracking-wide text-zinc-400">
-                  Composition
+                  Slot details
                 </span>
-                <div className="flex gap-1.5">
+                <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => {
                       setComposition("SAME");
-                      setRows((prev) => [prev[0] ?? { id: 1, price: "45", slots: "18" }]);
+                      setRows((prev) => [
+                        prev[0] ?? { id: 1, price: "45", slots: "18" },
+                      ]);
                     }}
                     className={`rounded-lg px-2.5 py-1 text-xs font-bold ${
                       composition === "SAME"
@@ -279,69 +315,89 @@ export function AdminEditEntryModal({
                   >
                     Mixed
                   </button>
+                  <button
+                    type="button"
+                    title="Clear all slot details and mark Cancelled"
+                    onClick={() => setStatus("CANCELLED")}
+                    className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-xs font-bold text-rose-300 transition hover:bg-rose-500/20"
+                  >
+                    <Eraser className="h-3 w-3" />
+                    Clear slots
+                  </button>
                 </div>
               </div>
 
               <div className="space-y-2">
-                {(composition === "SAME" ? rows.slice(0, 1) : rows).map((row) => (
-                  <div key={row.id} className="flex items-end gap-2">
-                    <div className="flex-1">
-                      <label className="mb-1 block text-xs text-zinc-400">
-                        Price (Rs)
-                      </label>
-                      <input
-                        type="number"
-                        inputMode="numeric"
-                        min={1}
-                        step={1}
-                        required
-                        value={row.price}
-                        onChange={(e) =>
-                          setRows((prev) =>
-                            prev.map((r) =>
-                              r.id === row.id ? { ...r, price: e.target.value } : r
+                {(composition === "SAME" ? rows.slice(0, 1) : rows).map(
+                  (row, idx) => (
+                    <div key={row.id} className="flex items-end gap-2">
+                      <div className="flex-1">
+                        <label className="mb-1 block text-xs text-zinc-400">
+                          Price (Rs)
+                        </label>
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min={1}
+                          step={1}
+                          required
+                          value={row.price}
+                          onChange={(e) =>
+                            setRows((prev) =>
+                              prev.map((r) =>
+                                r.id === row.id
+                                  ? { ...r, price: e.target.value }
+                                  : r
+                              )
                             )
-                          )
-                        }
-                        className="dark-input min-h-[42px] w-full rounded-xl border px-3 text-center font-bold tabular-nums"
-                      />
-                    </div>
-                    <div className="flex-1">
-                      <label className="mb-1 block text-xs text-zinc-400">
-                        Slots
-                      </label>
-                      <input
-                        type="number"
-                        inputMode="numeric"
-                        min={1}
-                        max={MAX_SLOTS_PER_LOBBY}
-                        step={1}
-                        required
-                        value={row.slots}
-                        onChange={(e) =>
-                          setRows((prev) =>
-                            prev.map((r) =>
-                              r.id === row.id ? { ...r, slots: e.target.value } : r
+                          }
+                          className="dark-input min-h-[42px] w-full rounded-xl border px-3 text-center font-bold tabular-nums"
+                        />
+                      </div>
+                      <div className="flex-1">
+                        <label className="mb-1 block text-xs text-zinc-400">
+                          Slots
+                        </label>
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min={1}
+                          max={MAX_SLOTS_PER_LOBBY}
+                          step={1}
+                          required
+                          value={row.slots}
+                          onChange={(e) =>
+                            setRows((prev) =>
+                              prev.map((r) =>
+                                r.id === row.id
+                                  ? { ...r, slots: e.target.value }
+                                  : r
+                              )
                             )
-                          )
-                        }
-                        className="dark-input min-h-[42px] w-full rounded-xl border px-3 text-center font-bold tabular-nums"
-                      />
+                          }
+                          className="dark-input min-h-[42px] w-full rounded-xl border px-3 text-center font-bold tabular-nums"
+                        />
+                      </div>
+                      {composition === "MIXED" && rows.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setRows((prev) => {
+                              const next = prev.filter((r) => r.id !== row.id);
+                              if (next.length === 1) setComposition("SAME");
+                              return next;
+                            })
+                          }
+                          className="flex h-[42px] w-[42px] items-center justify-center rounded-xl border border-rose-500/30 bg-rose-500/15 text-rose-300 transition hover:bg-rose-500/25"
+                          aria-label={`Delete slot row ${idx + 1}`}
+                          title="Delete this slot row"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      )}
                     </div>
-                    {composition === "MIXED" && rows.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setRows((prev) => prev.filter((r) => r.id !== row.id))
-                        }
-                        className="flex h-[42px] w-[42px] items-center justify-center rounded-xl border border-rose-500/30 bg-rose-500/15 text-rose-300"
-                        aria-label="Remove row"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    )}
-                  </div>
-                ))}
+                  )
+                )}
               </div>
 
               {composition === "MIXED" && (
@@ -377,7 +433,8 @@ export function AdminEditEntryModal({
             >
               <div className="flex flex-wrap items-center justify-between gap-2 text-zinc-300">
                 <span>
-                  Saved costs: PP {formatRupees(entry.ppCost, { withSymbol: true })} + Maint{" "}
+                  Saved costs: PP{" "}
+                  {formatRupees(entry.ppCost, { withSymbol: true })} + Maint{" "}
                   {formatRupees(entry.maintenanceCost, { withSymbol: true })} ={" "}
                   <strong className="tabular-nums text-white">
                     {formatRupees(preview.totalCost, { withSymbol: true })}
@@ -424,7 +481,7 @@ export function AdminEditEntryModal({
           <div className="grid grid-cols-2 gap-2.5 pt-1">
             <button
               type="button"
-              disabled={saving}
+              disabled={busy}
               onClick={onClose}
               className="min-h-[46px] rounded-2xl border border-white/15 bg-white/[0.06] px-4 py-2 text-sm font-bold text-zinc-200 hover:bg-white/10"
             >
@@ -432,7 +489,7 @@ export function AdminEditEntryModal({
             </button>
             <button
               type="submit"
-              disabled={saving}
+              disabled={busy}
               className="flex min-h-[46px] items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-500 to-violet-600 px-4 py-2 text-sm font-bold text-white shadow-lg shadow-indigo-500/30 hover:shadow-indigo-400/45 disabled:opacity-60"
             >
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -444,6 +501,52 @@ export function AdminEditEntryModal({
                   : "Save Changes"}
               </span>
             </button>
+          </div>
+
+          {/* Delete Entire Record Zone */}
+          <div className="border-t border-white/10 pt-3">
+            {!confirmDelete ? (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setConfirmDelete(true)}
+                className="flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-bold text-rose-300 transition hover:bg-rose-500/20 disabled:opacity-60"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Delete entire record
+              </button>
+            ) : (
+              <div className="animate-pop-in space-y-2.5 rounded-2xl border border-rose-500/40 bg-rose-500/15 p-3">
+                <p className="text-xs font-medium text-rose-100">
+                  Permanently delete{" "}
+                  <strong>
+                    {entry.lobbyLabel} ({entry.typeName})
+                  </strong>{" "}
+                  on <strong>{formatDateDMY(entry.date)}</strong>? All its slot
+                  rows and remarks will be removed and day profit will
+                  recalculate.
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    disabled={deleting}
+                    onClick={() => setConfirmDelete(false)}
+                    className="min-h-[38px] rounded-xl border border-white/15 bg-black/40 px-3 text-xs font-bold text-zinc-200 hover:bg-black/60"
+                  >
+                    Keep record
+                  </button>
+                  <button
+                    type="button"
+                    disabled={deleting}
+                    onClick={handleDeleteRecord}
+                    className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-3 text-xs font-bold text-white hover:bg-rose-500 disabled:opacity-60"
+                  >
+                    {deleting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                    <span>{deleting ? "Deleting…" : "Confirm Delete"}</span>
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </form>
       )}

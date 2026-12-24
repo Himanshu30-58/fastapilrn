@@ -57,3 +57,37 @@ export async function PATCH(
     );
   }
 }
+
+export async function DELETE(
+  _request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const user = await getSessionUser();
+  if (!user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (user.role !== "ADMIN") {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  const { id } = await context.params;
+
+  try {
+    const existing = await prisma.remark.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+    if (!existing) {
+      return NextResponse.json({ error: "Remark not found." }, { status: 404 });
+    }
+
+    await prisma.remark.delete({ where: { id } });
+    return NextResponse.json({ ok: true, deletedId: id });
+  } catch (error) {
+    console.error("Delete remark error:", error);
+    return NextResponse.json(
+      { error: "Could not delete remark." },
+      { status: 500 }
+    );
+  }
+}

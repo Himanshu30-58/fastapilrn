@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Loader2, Pencil, XCircle } from "lucide-react";
+import { CheckCircle2, Loader2, Pencil, Trash2, XCircle } from "lucide-react";
 import { formatDateDMY, formatDateTimeIST } from "@/lib/dates";
 import { formatSlotGroups } from "@/lib/profit";
 import {
@@ -49,7 +49,7 @@ export function RemarksInbox({ remarks }: { remarks: AdminRemarkItem[] }) {
   );
   const [resolveTarget, setResolveTarget] = useState<{
     remark: AdminRemarkItem;
-    action: "DONE" | "REJECTED";
+    action: "DONE" | "REJECTED" | "DELETE";
   } | null>(null);
   const [adminNote, setAdminNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -72,14 +72,19 @@ export function RemarksInbox({ remarks }: { remarks: AdminRemarkItem[] }) {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/admin/remarks/${resolveTarget.remark.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          status: resolveTarget.action,
-          adminNote: adminNote.trim() || undefined,
-        }),
-      });
+      const res =
+        resolveTarget.action === "DELETE"
+          ? await fetch(`/api/admin/remarks/${resolveTarget.remark.id}`, {
+              method: "DELETE",
+            })
+          : await fetch(`/api/admin/remarks/${resolveTarget.remark.id}`, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                status: resolveTarget.action,
+                adminNote: adminNote.trim() || undefined,
+              }),
+            });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {
         setError(data.error || "Could not update remark.");
@@ -262,13 +267,41 @@ export function RemarksInbox({ remarks }: { remarks: AdminRemarkItem[] }) {
                     <XCircle className="h-3.5 w-3.5" />
                     Reject
                   </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setError(null);
+                      setAdminNote("");
+                      setResolveTarget({ remark: r, action: "DELETE" });
+                    }}
+                    className="ml-auto inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.05] px-3 py-2 text-xs font-bold text-zinc-400 transition hover:border-rose-500/40 hover:bg-rose-500/15 hover:text-rose-300"
+                    title="Delete remark"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Delete
+                  </button>
                 </div>
               ) : (
-                r.resolvedAt && (
-                  <p className="mt-2.5 text-xs text-zinc-500">
-                    Resolved {formatDateTimeIST(r.resolvedAt)}
+                <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-white/10 pt-2.5">
+                  <p className="text-xs text-zinc-500">
+                    {r.resolvedAt
+                      ? `Resolved ${formatDateTimeIST(r.resolvedAt)}`
+                      : "Resolved"}
                   </p>
-                )
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setError(null);
+                      setAdminNote("");
+                      setResolveTarget({ remark: r, action: "DELETE" });
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs font-bold text-zinc-400 transition hover:border-rose-500/40 hover:bg-rose-500/15 hover:text-rose-300"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                    Delete
+                  </button>
+                </div>
               )}
             </article>
           ))}
@@ -285,7 +318,9 @@ export function RemarksInbox({ remarks }: { remarks: AdminRemarkItem[] }) {
         open={Boolean(resolveTarget)}
         onClose={() => !busy && setResolveTarget(null)}
         title={
-          resolveTarget?.action === "REJECTED"
+          resolveTarget?.action === "DELETE"
+            ? "Delete remark"
+            : resolveTarget?.action === "REJECTED"
             ? "Reject remark"
             : "Mark remark as Done"
         }
@@ -301,27 +336,34 @@ export function RemarksInbox({ remarks }: { remarks: AdminRemarkItem[] }) {
               {error}
             </div>
           )}
-          <div>
-            <label
-              htmlFor="resolve-note"
-              className="mb-1.5 block text-sm font-semibold text-zinc-300"
-            >
-              Optional note for user
-            </label>
-            <textarea
-              id="resolve-note"
-              rows={3}
-              maxLength={500}
-              value={adminNote}
-              onChange={(e) => setAdminNote(e.target.value)}
-              placeholder={
-                resolveTarget?.action === "REJECTED"
-                  ? "e.g. Checked the payment screenshot — 18 × 45 is correct."
-                  : "e.g. No change needed."
-              }
-              className="dark-input w-full rounded-2xl border px-3.5 py-2.5 text-sm"
-            />
-          </div>
+          {resolveTarget?.action === "DELETE" ? (
+            <p className="text-sm text-zinc-300">
+              Permanently delete this remark? The lobby entry itself will remain
+              untouched.
+            </p>
+          ) : (
+            <div>
+              <label
+                htmlFor="resolve-note"
+                className="mb-1.5 block text-sm font-semibold text-zinc-300"
+              >
+                Optional note for user
+              </label>
+              <textarea
+                id="resolve-note"
+                rows={3}
+                maxLength={500}
+                value={adminNote}
+                onChange={(e) => setAdminNote(e.target.value)}
+                placeholder={
+                  resolveTarget?.action === "REJECTED"
+                    ? "e.g. Checked the payment screenshot — 18 × 45 is correct."
+                    : "e.g. No change needed."
+                }
+                className="dark-input w-full rounded-2xl border px-3.5 py-2.5 text-sm"
+              />
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-2.5">
             <button
               type="button"
@@ -335,14 +377,17 @@ export function RemarksInbox({ remarks }: { remarks: AdminRemarkItem[] }) {
               type="submit"
               disabled={busy}
               className={`flex min-h-[44px] items-center justify-center gap-2 rounded-2xl px-4 py-2 text-sm font-bold text-white disabled:opacity-60 ${
-                resolveTarget?.action === "REJECTED"
+                resolveTarget?.action === "REJECTED" ||
+                resolveTarget?.action === "DELETE"
                   ? "bg-rose-600 hover:bg-rose-500"
                   : "bg-emerald-600 hover:bg-emerald-500"
               }`}
             >
               {busy && <Loader2 className="h-4 w-4 animate-spin" />}
               <span>
-                {resolveTarget?.action === "REJECTED"
+                {resolveTarget?.action === "DELETE"
+                  ? "Confirm Delete"
+                  : resolveTarget?.action === "REJECTED"
                   ? "Confirm Reject"
                   : "Confirm Done"}
               </span>

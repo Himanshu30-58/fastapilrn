@@ -4,10 +4,13 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  AlertCircle,
   ChevronLeft,
   ChevronRight,
+  Loader2,
   MessageSquareWarning,
   Pencil,
+  Trash2,
   TrendingDown,
   TrendingUp,
   Wallet,
@@ -18,6 +21,7 @@ import { formatRupees, formatSlotGroups } from "@/lib/profit";
 import { formatDateDisplay, formatDateDMY, shiftDateString } from "@/lib/dates";
 import { LobbyTypeBadge, ProfitText } from "@/components/Badges";
 import { DatePickerDMY } from "@/components/DatePickerDMY";
+import { Modal } from "@/components/Modal";
 import {
   AdminEditEntryModal,
   type EditableEntryData,
@@ -42,6 +46,31 @@ export function AdminDayView({
   const [editingEntry, setEditingEntry] = useState<EditableEntryData | null>(
     null
   );
+  const [deleteTarget, setDeleteTarget] = useState<AdminLobbyRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  async function handleConfirmDelete() {
+    if (!deleteTarget?.entry) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      const res = await fetch(`/api/admin/entries/${deleteTarget.entry.id}`, {
+        method: "DELETE",
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setDeleteError(data.error || "Could not delete record.");
+        return;
+      }
+      setDeleteTarget(null);
+      router.refresh();
+    } catch {
+      setDeleteError("Network error while deleting record.");
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   function goToDate(target: string) {
     if (!target) return;
@@ -261,7 +290,7 @@ export function AdminDayView({
                 <th className="px-3 py-3.5 text-right">Maint.</th>
                 <th className="px-3 py-3.5 text-right">Profit</th>
                 <th className="px-3 py-3.5 text-right">Your Share</th>
-                <th className="px-3 py-3.5 text-right">Edit</th>
+                <th className="px-3 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/[0.06]">
@@ -347,14 +376,28 @@ export function AdminDayView({
                       <ProfitText amount={e.share} withSymbol={true} />
                     </td>
                     <td className="px-3 py-3.5 text-right">
-                      <button
-                        type="button"
-                        onClick={() => openEdit(row)}
-                        className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-bold text-zinc-200 transition hover:border-indigo-400/50 hover:bg-indigo-500/20 hover:text-indigo-200 active:scale-95"
-                      >
-                        <Pencil className="h-3 w-3" />
-                        Edit
-                      </button>
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => openEdit(row)}
+                          className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/[0.06] px-2.5 py-1.5 text-xs font-bold text-zinc-200 transition hover:border-indigo-400/50 hover:bg-indigo-500/20 hover:text-indigo-200 active:scale-95"
+                        >
+                          <Pencil className="h-3 w-3" />
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDeleteError(null);
+                            setDeleteTarget(row);
+                          }}
+                          aria-label={`Delete ${row.label} (${row.typeName})`}
+                          title="Delete record"
+                          className="inline-flex items-center justify-center rounded-xl border border-rose-500/30 bg-rose-500/10 p-1.5 text-rose-300 transition hover:bg-rose-500/25 active:scale-95"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );
@@ -480,14 +523,27 @@ export function AdminDayView({
                 ) : (
                   <span />
                 )}
-                <button
-                  type="button"
-                  onClick={() => openEdit(row)}
-                  className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-bold text-zinc-200 active:scale-95"
-                >
-                  <Pencil className="h-3 w-3" />
-                  Edit
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => openEdit(row)}
+                    className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-bold text-zinc-200 active:scale-95"
+                  >
+                    <Pencil className="h-3 w-3" />
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDeleteError(null);
+                      setDeleteTarget(row);
+                    }}
+                    aria-label={`Delete ${row.label} (${row.typeName})`}
+                    className="inline-flex items-center gap-1 rounded-xl border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-xs font-bold text-rose-300 active:scale-95"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
             </article>
           );
@@ -499,6 +555,82 @@ export function AdminDayView({
         onClose={() => setEditingEntry(null)}
         onSaved={() => router.refresh()}
       />
+
+      {/* Delete Entire Record Modal */}
+      <Modal
+        open={Boolean(deleteTarget)}
+        onClose={() => !deleting && setDeleteTarget(null)}
+        title="Delete lobby record"
+        subtitle={
+          deleteTarget
+            ? `${formatDateDMY(date)} · ${deleteTarget.label} (${deleteTarget.typeName})`
+            : undefined
+        }
+      >
+        {deleteTarget?.entry && (
+          <div className="space-y-4">
+            {deleteError && (
+              <div className="flex items-start gap-2 rounded-xl border border-rose-500/35 bg-rose-500/15 px-3 py-2 text-sm text-rose-200">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+                <span>{deleteError}</span>
+              </div>
+            )}
+
+            <p className="text-sm text-zinc-300">
+              This will permanently delete this entry, all of its slot rows, and
+              any attached remarks. The lobby will become{" "}
+              <strong className="text-white">Not filled</strong> again and the
+              day&apos;s profit will recalculate immediately.
+            </p>
+
+            <dl className="divide-y divide-white/10 rounded-2xl border border-white/10 bg-white/[0.04] text-xs">
+              <div className="flex justify-between px-3.5 py-2.5">
+                <dt className="text-zinc-400">Status / Mode</dt>
+                <dd className="font-bold text-white">
+                  {deleteTarget.entry.status === "CANCELLED"
+                    ? "Cancelled"
+                    : "Ran"}{" "}
+                  · {deleteTarget.entry.mode === "COLAB" ? "Colab" : "Solo"}
+                </dd>
+              </div>
+              <div className="flex justify-between px-3.5 py-2.5">
+                <dt className="text-zinc-400">Slots × Price</dt>
+                <dd className="font-bold tabular-nums text-white">
+                  {deleteTarget.entry.status === "CANCELLED"
+                    ? "—"
+                    : formatSlotGroups(deleteTarget.entry.slotGroups, true)}
+                </dd>
+              </div>
+              <div className="flex justify-between px-3.5 py-2.5">
+                <dt className="text-zinc-400">Your share</dt>
+                <dd>
+                  <ProfitText amount={deleteTarget.entry.share} />
+                </dd>
+              </div>
+            </dl>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+                className="min-h-[44px] rounded-2xl border border-white/15 bg-white/[0.06] px-4 py-2 text-sm font-bold text-zinc-200 hover:bg-white/10"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={handleConfirmDelete}
+                className="flex min-h-[44px] items-center justify-center gap-2 rounded-2xl bg-rose-600 px-4 py-2 text-sm font-bold text-white hover:bg-rose-500 disabled:opacity-60"
+              >
+                {deleting && <Loader2 className="h-4 w-4 animate-spin" />}
+                <span>{deleting ? "Deleting…" : "Delete Record"}</span>
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }
