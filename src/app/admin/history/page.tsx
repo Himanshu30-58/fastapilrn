@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ChevronRight, History, TrendingUp } from "lucide-react";
 import { requireAdminPage } from "@/lib/auth";
 import { getAdminHistoryData } from "@/lib/queries";
+import { prisma } from "@/lib/prisma";
 import { formatDateDisplay, formatDateDMY } from "@/lib/dates";
 import { formatRupees } from "@/lib/profit";
 import { ProfitText } from "@/components/Badges";
@@ -10,7 +11,10 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminHistoryPage() {
   await requireAdminPage();
-  const days = await getAdminHistoryData();
+  const [days, totalLobbies] = await Promise.all([
+    getAdminHistoryData(),
+    prisma.lobby.count(),
+  ]);
 
   const totalAllTime = days.reduce((sum, d) => sum + d.totalShare, 0);
   const maxAbsShare = Math.max(1, ...days.map((d) => Math.abs(d.totalShare)));
@@ -77,7 +81,7 @@ export default async function AdminHistoryPage() {
                         </span>
                       </div>
                       <p className="mt-0.5 text-xs text-zinc-400">
-                        {day.uniqueFilledCount} / 8 filled
+                        {day.uniqueFilledCount} / {totalLobbies} filled
                         {day.extraEntriesCount > 0 && (
                           <span className="font-semibold text-amber-300">
                             {" "}

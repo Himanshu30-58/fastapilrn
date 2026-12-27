@@ -610,8 +610,13 @@ export function UserDashboard({
               />
             </div>
 
-            {/* Interactive 8-lobby quick dots */}
-            <div className="grid grid-cols-8 gap-1.5 pt-1">
+            {/* Interactive lobby quick dots */}
+            <div
+              className="grid gap-1.5 pt-1"
+              style={{
+                gridTemplateColumns: `repeat(${Math.max(1, lobbies.length)}, minmax(0, 1fr))`,
+              }}
+            >
               {lobbies.map((l) => {
                 const isFilled = l.entries.length > 0;
                 const hasCancelledOnly =
@@ -702,7 +707,7 @@ export function UserDashboard({
             <div className="animate-pop-in mb-4 flex items-center gap-2.5 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-200">
               <Sparkles className="h-4 w-4 shrink-0 text-emerald-400" />
               <span>
-                All 8 base lobbies filled for {formatDateDMY(date)}. Select any
+                All {lobbies.length} base lobbies filled for {formatDateDMY(date)}. Select any
                 time below to log an extra lobby (e.g. <strong>-L2</strong>).
               </span>
             </div>

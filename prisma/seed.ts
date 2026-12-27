@@ -34,8 +34,9 @@ const DEFAULT_LOBBIES = [
   { code: "19-21-normal", label: "7–9 pm", sortOrder: 4, typeCode: "NORMAL" },
   { code: "19-21-1k", label: "7–9 pm", sortOrder: 5, typeCode: "1K" },
   { code: "21-23-normal", label: "9–11 pm", sortOrder: 6, typeCode: "NORMAL" },
-  { code: "21-23-2k", label: "9–11 pm", sortOrder: 7, typeCode: "2K" },
-  { code: "23-01-normal", label: "11 pm–1 am", sortOrder: 8, typeCode: "NORMAL" },
+  { code: "21-23-1k", label: "9–11 pm", sortOrder: 7, typeCode: "1K" },
+  { code: "21-23-2k", label: "9–11 pm", sortOrder: 8, typeCode: "2K" },
+  { code: "23-01-normal", label: "11 pm–1 am", sortOrder: 9, typeCode: "NORMAL" },
 ] as const;
 
 async function main() {
@@ -53,7 +54,7 @@ async function main() {
     }
   }
 
-  // 2. Seed the 8 daily lobbies only if absent
+  // 2. Seed the daily lobbies only if absent
   for (const lobby of DEFAULT_LOBBIES) {
     const lobbyTypeId = typeIdByCode.get(lobby.typeCode);
     if (!lobbyTypeId) {
