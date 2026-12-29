@@ -10,6 +10,7 @@ import {
   Loader2,
   MessageSquareWarning,
   Pencil,
+  Plus,
   Trash2,
   TrendingDown,
   TrendingUp,
@@ -23,7 +24,9 @@ import {
   formatLobbyFullLabel,
   formatLobbyTimeLabel,
   getLobbySuffix,
+  getNextLobbyNumber,
 } from "@/lib/lobby";
+import { DEFAULT_SLOTS_PREFILL } from "@/lib/validation";
 import { LobbyTypeBadge, ProfitText } from "@/components/Badges";
 import { DatePickerDMY } from "@/components/DatePickerDMY";
 import { Modal } from "@/components/Modal";
@@ -102,6 +105,23 @@ export function AdminDayView({
       ppCost: entry.ppCost,
       maintenanceCost: entry.maintenanceCost,
       slotGroups: entry.slotGroups,
+    });
+  }
+
+  function openFill(row: AdminLobbyRow) {
+    const nextNumber = getNextLobbyNumber(row.entries.map((e) => e.lobbyNumber));
+    setEditingEntry({
+      lobbyId: row.lobbyId,
+      date,
+      lobbyLabel: row.label,
+      lobbyNumber: nextNumber,
+      typeName: row.typeName,
+      status: "RAN",
+      mode: "SOLO",
+      composition: "SAME",
+      ppCost: row.defaultPpCost,
+      maintenanceCost: row.defaultMaintenanceCost,
+      slotGroups: [{ price: row.defaultPrice, slots: DEFAULT_SLOTS_PREFILL }],
     });
   }
 
@@ -316,26 +336,41 @@ export function AdminDayView({
               {rows.flatMap((row) => {
                 if (row.entries.length === 0) {
                   return [
-                    <tr key={row.lobbyId} className="text-zinc-500">
+                    <tr key={row.lobbyId} className="text-zinc-500 hover:bg-white/[0.02]">
                       <td className="whitespace-nowrap px-4 py-3.5 font-semibold text-zinc-400">
                         {row.label}
                       </td>
                       <td className="px-3 py-3.5">
                         <LobbyTypeBadge typeName={row.typeName} />
                       </td>
-                      <td colSpan={8} className="px-3 py-3.5 text-xs italic">
+                      <td colSpan={7} className="px-3 py-3.5 text-xs italic">
                         Not filled — counts as ₹0
+                      </td>
+                      <td className="px-3 py-3.5 text-right">
+                        <button
+                          type="button"
+                          onClick={() => openFill(row)}
+                          className="inline-flex items-center gap-1 rounded-xl border border-indigo-400/40 bg-indigo-500/15 px-3 py-1.5 text-xs font-bold text-indigo-300 transition hover:bg-indigo-500 hover:text-white active:scale-95"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          Fill
+                        </button>
                       </td>
                     </tr>,
                   ];
                 }
 
-                return row.entries.map((e) => {
+                const nextNum = getNextLobbyNumber(
+                  row.entries.map((item) => item.lobbyNumber)
+                );
+
+                return row.entries.map((e, entryIdx) => {
                   const fullLabel = formatLobbyFullLabel(
                     row.label,
                     row.typeName,
                     e.lobbyNumber
                   );
+                  const isLastForLobby = entryIdx === row.entries.length - 1;
                   return (
                     <tr
                       key={e.id}
@@ -381,12 +416,17 @@ export function AdminDayView({
                       <td className="px-3 py-3.5 tabular-nums">
                         {e.status === "CANCELLED" ? (
                           <span className="rounded-full bg-rose-500/20 px-2.5 py-0.5 text-xs font-bold text-rose-300 ring-1 ring-rose-500/30">
-                            Cancelled
+                            Cancelled (0)
                           </span>
                         ) : (
-                          <span className="font-medium text-zinc-200">
-                            {formatSlotGroups(e.slotGroups)}
-                          </span>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-medium text-zinc-200">
+                              {formatSlotGroups(e.slotGroups)}
+                            </span>
+                            <span className="rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[11px] font-bold text-zinc-400">
+                              {e.totalSlots} {e.totalSlots === 1 ? "slot" : "slots"}
+                            </span>
+                          </div>
                         )}
                       </td>
                       <td className="whitespace-nowrap px-3 py-3.5 text-right font-medium tabular-nums text-zinc-200">
@@ -406,6 +446,17 @@ export function AdminDayView({
                       </td>
                       <td className="px-3 py-3.5 text-right">
                         <div className="inline-flex items-center gap-1.5">
+                          {isLastForLobby && (
+                            <button
+                              type="button"
+                              onClick={() => openFill(row)}
+                              title={`Add ${getLobbySuffix(nextNum)} for ${row.label}`}
+                              className="inline-flex items-center gap-0.5 rounded-xl border border-indigo-400/35 bg-indigo-500/10 px-2 py-1.5 text-[11px] font-bold text-indigo-300 transition hover:bg-indigo-500 hover:text-white active:scale-95"
+                            >
+                              <Plus className="h-3 w-3" />
+                              {getLobbySuffix(nextNum)}
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => openEdit(row, e)}
@@ -450,12 +501,21 @@ export function AdminDayView({
                   <span className="font-bold text-zinc-400">{row.label}</span>
                   <LobbyTypeBadge typeName={row.typeName} />
                 </div>
-                <span className="text-xs font-medium text-zinc-600">
-                  Not filled
-                </span>
+                <button
+                  type="button"
+                  onClick={() => openFill(row)}
+                  className="inline-flex items-center gap-1 rounded-full border border-indigo-400/40 bg-indigo-500/15 px-3.5 py-1.5 text-xs font-bold text-indigo-300 transition hover:bg-indigo-500 hover:text-white active:scale-95"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Fill
+                </button>
               </div>,
             ];
           }
+
+          const nextNum = getNextLobbyNumber(
+            row.entries.map((item) => item.lobbyNumber)
+          );
 
           return row.entries.map((e, entryIdx) => {
             const fullLabel = formatLobbyFullLabel(
@@ -463,6 +523,7 @@ export function AdminDayView({
               row.typeName,
               e.lobbyNumber
             );
+            const isLastForLobby = entryIdx === row.entries.length - 1;
             return (
               <article
                 key={e.id}
@@ -504,8 +565,10 @@ export function AdminDayView({
                     </div>
                     <p className="mt-1 text-xs font-medium tabular-nums text-zinc-400">
                       {e.status === "CANCELLED"
-                        ? "No slots collected"
-                        : formatSlotGroups(e.slotGroups, true)}
+                        ? "No slots collected (0 slots)"
+                        : `${formatSlotGroups(e.slotGroups, true)} · ${e.totalSlots} ${
+                            e.totalSlots === 1 ? "slot" : "slots"
+                          }`}
                     </p>
                   </div>
 
@@ -564,6 +627,16 @@ export function AdminDayView({
                     <span />
                   )}
                   <div className="flex items-center gap-1.5">
+                    {isLastForLobby && (
+                      <button
+                        type="button"
+                        onClick={() => openFill(row)}
+                        className="inline-flex items-center gap-0.5 rounded-xl border border-indigo-400/35 bg-indigo-500/10 px-2.5 py-1.5 text-xs font-bold text-indigo-300 active:scale-95"
+                      >
+                        <Plus className="h-3 w-3" />
+                        {getLobbySuffix(nextNum)}
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => openEdit(row, e)}

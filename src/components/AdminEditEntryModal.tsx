@@ -10,7 +10,9 @@ import { Modal } from "@/components/Modal";
 import { ProfitText } from "@/components/Badges";
 
 export interface EditableEntryData {
-  id: string;
+  /** Defined when editing an existing entry; omitted when filling a new/extra lobby. */
+  id?: string;
+  lobbyId?: string;
   date: string;
   lobbyLabel: string;
   lobbyNumber: number;
@@ -37,10 +39,10 @@ interface EditRow {
   slots: string;
 }
 
-function parsePositiveInt(val: string): number | null {
+function parseIntMin(val: string, min: number): number | null {
   if (!/^\d+$/.test(val.trim())) return null;
   const n = Number.parseInt(val.trim(), 10);
-  return n >= 1 ? n : null;
+  return n >= min ? n : null;
 }
 
 export function AdminEditEntryModal({
@@ -53,11 +55,15 @@ export function AdminEditEntryModal({
   const [mode, setMode] = useState<"SOLO" | "COLAB">("SOLO");
   const [composition, setComposition] = useState<"SAME" | "MIXED">("SAME");
   const [rows, setRows] = useState<EditRow[]>([]);
+  const [ppCostText, setPpCostText] = useState("");
+  const [maintenanceCostText, setMaintenanceCostText] = useState("");
   const [adminNote, setAdminNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+
+  const isCreateMode = Boolean(entry && !entry.id);
 
   useEffect(() => {
     if (!entry) return;
@@ -75,6 +81,8 @@ export function AdminEditEntryModal({
     } else {
       setRows([{ id: 1, price: "45", slots: "18" }]);
     }
+    setPpCostText(String(entry.ppCost));
+    setMaintenanceCostText(String(entry.maintenanceCost));
     setAdminNote("");
     setError(null);
     setConfirmDelete(false);
@@ -87,25 +95,40 @@ export function AdminEditEntryModal({
       status === "RAN"
         ? rows
             .map((r) => {
-              const p = parsePositiveInt(r.price);
-              const s = parsePositiveInt(r.slots);
+              const p = parseIntMin(r.price, 1);
+              const s = parseIntMin(r.slots, 1);
               return p !== null && s !== null ? { price: p, slots: s } : null;
             })
             .filter((g): g is { price: number; slots: number } => g !== null)
         : [];
+    const ppCost = parseIntMin(ppCostText, 0) ?? entry.ppCost;
+    const maintenanceCost =
+      parseIntMin(maintenanceCostText, 0) ?? entry.maintenanceCost;
     return calculateEntryProfit({
       status,
       mode,
-      ppCost: entry.ppCost,
-      maintenanceCost: entry.maintenanceCost,
+      ppCost,
+      maintenanceCost,
       slotGroups: validGroups,
     });
-  }, [entry, status, mode, rows]);
+  }, [entry, status, mode, rows, ppCostText, maintenanceCostText]);
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     if (!entry) return;
     setError(null);
+
+    const parsedPpCost = parseIntMin(ppCostText, 0);
+    if (parsedPpCost === null) {
+      setError("PP cost must be a whole number of 0 or more.");
+      return;
+    }
+
+    const parsedMaintenanceCost = parseIntMin(maintenanceCostText, 0);
+    if (parsedMaintenanceCost === null) {
+      setError("Maintenance cost must be a whole number of 0 or more.");
+      return;
+    }
 
     const slotGroups: Array<{ price: number; slots: number }> = [];
     let finalComposition: "SAME" | "MIXED" = "SAME";
@@ -113,8 +136,8 @@ export function AdminEditEntryModal({
     if (status === "RAN") {
       const activeRows = composition === "SAME" ? rows.slice(0, 1) : rows;
       for (let i = 0; i < activeRows.length; i += 1) {
-        const price = parsePositiveInt(activeRows[i].price);
-        const slots = parsePositiveInt(activeRows[i].slots);
+        const price = parseIntMin(activeRows[i].price, 1);
+        const slots = parseIntMin(activeRows[i].slots, 1);
         if (price === null) {
           setError(`Row ${i + 1}: Price must be a whole number of 1 or more.`);
           return;
@@ -139,21 +162,41 @@ export function AdminEditEntryModal({
 
     setSaving(true);
     try {
-      const res = await fetch(`/api/admin/entries/${entry.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          status,
-          mode,
-          composition: finalComposition,
-          slotGroups,
-          adminNote: adminNote.trim() || undefined,
-          resolveRemarkId: entry.resolveRemarkId,
-        }),
-      });
+      const res = isCreateMode
+        ? await fetch("/api/admin/entries", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              date: entry.date,
+              lobbyId: entry.lobbyId,
+              status,
+              mode,
+              composition: finalComposition,
+              slotGroups,
+              ppCost: parsedPpCost,
+              maintenanceCost: parsedMaintenanceCost,
+            }),
+          })
+        : await fetch(`/api/admin/entries/${entry.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              status,
+              mode,
+              composition: finalComposition,
+              slotGroups,
+              ppCost: parsedPpCost,
+              maintenanceCost: parsedMaintenanceCost,
+              adminNote: adminNote.trim() || undefined,
+              resolveRemarkId: entry.resolveRemarkId,
+            }),
+          });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {
-        setError(data.error || "Could not update entry.");
+        setError(
+          data.error ||
+            (isCreateMode ? "Could not save entry." : "Could not update entry.")
+        );
         return;
       }
       onSaved();
@@ -166,7 +209,7 @@ export function AdminEditEntryModal({
   }
 
   async function handleDeleteRecord() {
-    if (!entry) return;
+    if (!entry?.id) return;
     setError(null);
     setDeleting(true);
     try {
@@ -190,12 +233,19 @@ export function AdminEditEntryModal({
   }
 
   const busy = saving || deleting;
+  const modalTitle = isCreateMode
+    ? entry && entry.lobbyNumber > 1
+      ? `Fill extra lobby (-L${entry.lobbyNumber})`
+      : "Fill lobby entry"
+    : entry?.resolveRemarkId
+    ? "Edit entry & mark Done"
+    : "Edit lobby entry";
 
   return (
     <Modal
       open={Boolean(entry)}
       onClose={() => !busy && onClose()}
-      title={entry?.resolveRemarkId ? "Edit entry & mark Done" : "Edit lobby entry"}
+      title={modalTitle}
       subtitle={
         entry
           ? `${formatDateDMY(entry.date)} · ${formatLobbyFullLabel(
@@ -291,7 +341,7 @@ export function AdminEditEntryModal({
             <div className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-bold uppercase tracking-wide text-zinc-400">
-                  Slot details
+                  Slot prices &amp; counts
                 </span>
                 <div className="flex items-center gap-1.5">
                   <button
@@ -428,7 +478,54 @@ export function AdminEditEntryModal({
             </div>
           )}
 
-          {/* Live profit preview using saved snapshotted PP and maintenance */}
+          {/* Editable PP & Maintenance Costs for this entry */}
+          <div className="space-y-2.5 rounded-2xl border border-white/10 bg-white/[0.03] p-3.5">
+            <span className="block text-xs font-bold uppercase tracking-wide text-zinc-400">
+              Lobby costs (this record only)
+            </span>
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label
+                  htmlFor="entry-pp-cost"
+                  className="mb-1 block text-xs text-zinc-400"
+                >
+                  PP cost (Rs)
+                </label>
+                <input
+                  id="entry-pp-cost"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1}
+                  required
+                  value={ppCostText}
+                  onChange={(e) => setPpCostText(e.target.value)}
+                  className="dark-input min-h-[42px] w-full rounded-xl border px-3 text-center font-bold tabular-nums"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="entry-maint-cost"
+                  className="mb-1 block text-xs text-zinc-400"
+                >
+                  Maintenance (Rs)
+                </label>
+                <input
+                  id="entry-maint-cost"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1}
+                  required
+                  value={maintenanceCostText}
+                  onChange={(e) => setMaintenanceCostText(e.target.value)}
+                  className="dark-input min-h-[42px] w-full rounded-xl border px-3 text-center font-bold tabular-nums"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Live profit preview using current PP and maintenance */}
           {preview && (
             <div
               className={`rounded-2xl border px-3.5 py-3 text-xs transition-colors ${
@@ -439,9 +536,17 @@ export function AdminEditEntryModal({
             >
               <div className="flex flex-wrap items-center justify-between gap-2 text-zinc-300">
                 <span>
-                  Saved costs: PP{" "}
-                  {formatRupees(entry.ppCost, { withSymbol: true })} + Maint{" "}
-                  {formatRupees(entry.maintenanceCost, { withSymbol: true })} ={" "}
+                  Costs: PP{" "}
+                  {formatRupees(parseIntMin(ppCostText, 0) ?? entry.ppCost, {
+                    withSymbol: true,
+                  })}{" "}
+                  + Maint{" "}
+                  {formatRupees(
+                    parseIntMin(maintenanceCostText, 0) ??
+                      entry.maintenanceCost,
+                    { withSymbol: true }
+                  )}{" "}
+                  ={" "}
                   <strong className="tabular-nums text-white">
                     {formatRupees(preview.totalCost, { withSymbol: true })}
                   </strong>
@@ -464,7 +569,7 @@ export function AdminEditEntryModal({
             </div>
           )}
 
-          {entry.resolveRemarkId && (
+          {entry.resolveRemarkId && !isCreateMode && (
             <div>
               <label
                 htmlFor="admin-note-edit"
@@ -502,6 +607,8 @@ export function AdminEditEntryModal({
               <span>
                 {saving
                   ? "Saving…"
+                  : isCreateMode
+                  ? "Save Lobby"
                   : entry.resolveRemarkId
                   ? "Save & Mark Done"
                   : "Save Changes"}
@@ -509,55 +616,59 @@ export function AdminEditEntryModal({
             </button>
           </div>
 
-          {/* Delete Entire Record Zone */}
-          <div className="border-t border-white/10 pt-3">
-            {!confirmDelete ? (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => setConfirmDelete(true)}
-                className="flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-bold text-rose-300 transition hover:bg-rose-500/20 disabled:opacity-60"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                Delete entire record
-              </button>
-            ) : (
-              <div className="animate-pop-in space-y-2.5 rounded-2xl border border-rose-500/40 bg-rose-500/15 p-3">
-                <p className="text-xs font-medium text-rose-100">
-                  Permanently delete{" "}
-                  <strong>
-                    {formatLobbyFullLabel(
-                      entry.lobbyLabel,
-                      entry.typeName,
-                      entry.lobbyNumber
-                    )}
-                  </strong>{" "}
-                  on <strong>{formatDateDMY(entry.date)}</strong>? All its slot
-                  rows and remarks will be removed and day profit will
-                  recalculate.
-                </p>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    disabled={deleting}
-                    onClick={() => setConfirmDelete(false)}
-                    className="min-h-[38px] rounded-xl border border-white/15 bg-black/40 px-3 text-xs font-bold text-zinc-200 hover:bg-black/60"
-                  >
-                    Keep record
-                  </button>
-                  <button
-                    type="button"
-                    disabled={deleting}
-                    onClick={handleDeleteRecord}
-                    className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-3 text-xs font-bold text-white hover:bg-rose-500 disabled:opacity-60"
-                  >
-                    {deleting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                    <span>{deleting ? "Deleting…" : "Confirm Delete"}</span>
-                  </button>
+          {/* Delete Entire Record Zone (edit mode only) */}
+          {!isCreateMode && (
+            <div className="border-t border-white/10 pt-3">
+              {!confirmDelete ? (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setConfirmDelete(true)}
+                  className="flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-bold text-rose-300 transition hover:bg-rose-500/20 disabled:opacity-60"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Delete entire record
+                </button>
+              ) : (
+                <div className="animate-pop-in space-y-2.5 rounded-2xl border border-rose-500/40 bg-rose-500/15 p-3">
+                  <p className="text-xs font-medium text-rose-100">
+                    Permanently delete{" "}
+                    <strong>
+                      {formatLobbyFullLabel(
+                        entry.lobbyLabel,
+                        entry.typeName,
+                        entry.lobbyNumber
+                      )}
+                    </strong>{" "}
+                    on <strong>{formatDateDMY(entry.date)}</strong>? All its
+                    slot rows and remarks will be removed and day profit will
+                    recalculate.
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      disabled={deleting}
+                      onClick={() => setConfirmDelete(false)}
+                      className="min-h-[38px] rounded-xl border border-white/15 bg-black/40 px-3 text-xs font-bold text-zinc-200 hover:bg-black/60"
+                    >
+                      Keep record
+                    </button>
+                    <button
+                      type="button"
+                      disabled={deleting}
+                      onClick={handleDeleteRecord}
+                      className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-3 text-xs font-bold text-white hover:bg-rose-500 disabled:opacity-60"
+                    >
+                      {deleting && (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      )}
+                      <span>{deleting ? "Deleting…" : "Confirm Delete"}</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          )}
         </form>
       )}
     </Modal>

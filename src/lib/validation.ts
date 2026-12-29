@@ -31,6 +31,59 @@ export const slotGroupSchema = z.object({
   slots: wholePositiveNumber("Slots", MAX_SLOTS_PER_LOBBY),
 });
 
+function validateEntrySlots(
+  data: {
+    status: "RAN" | "CANCELLED";
+    composition: "SAME" | "MIXED";
+    slotGroups: Array<{ price: number; slots: number }>;
+  },
+  ctx: z.RefinementCtx
+) {
+  if (data.status === "CANCELLED") {
+    if (data.slotGroups.length > 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Cancelled lobbies must not contain any slots.",
+        path: ["slotGroups"],
+      });
+    }
+    return;
+  }
+
+  if (data.slotGroups.length === 0) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Enter at least one price and slot row.",
+      path: ["slotGroups"],
+    });
+    return;
+  }
+
+  if (data.composition === "SAME" && data.slotGroups.length !== 1) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Same composition must have exactly one slot group.",
+      path: ["slotGroups"],
+    });
+  }
+
+  const totalSlots = data.slotGroups.reduce((sum, g) => sum + g.slots, 0);
+  if (totalSlots > MAX_SLOTS_PER_LOBBY) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: `Total slots cannot exceed ${MAX_SLOTS_PER_LOBBY} (got ${totalSlots}).`,
+      path: ["slotGroups"],
+    });
+  }
+  if (totalSlots < 1) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Total slots must be at least 1.",
+      path: ["slotGroups"],
+    });
+  }
+}
+
 export const entryPayloadSchema = z
   .object({
     date: dateSchema,
@@ -40,51 +93,20 @@ export const entryPayloadSchema = z
     composition: z.enum(["SAME", "MIXED"]),
     slotGroups: z.array(slotGroupSchema),
   })
-  .superRefine((data, ctx) => {
-    if (data.status === "CANCELLED") {
-      if (data.slotGroups.length > 0) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "Cancelled lobbies must not contain any slots.",
-          path: ["slotGroups"],
-        });
-      }
-      return;
-    }
+  .superRefine(validateEntrySlots);
 
-    if (data.slotGroups.length === 0) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "Enter at least one price and slot row.",
-        path: ["slotGroups"],
-      });
-      return;
-    }
-
-    if (data.composition === "SAME" && data.slotGroups.length !== 1) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "Same composition must have exactly one slot group.",
-        path: ["slotGroups"],
-      });
-    }
-
-    const totalSlots = data.slotGroups.reduce((sum, g) => sum + g.slots, 0);
-    if (totalSlots > MAX_SLOTS_PER_LOBBY) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: `Total slots cannot exceed ${MAX_SLOTS_PER_LOBBY} (got ${totalSlots}).`,
-        path: ["slotGroups"],
-      });
-    }
-    if (totalSlots < 1) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "Total slots must be at least 1.",
-        path: ["slotGroups"],
-      });
-    }
-  });
+export const adminCreateEntrySchema = z
+  .object({
+    date: dateSchema,
+    lobbyId: z.string().min(1, "Please select a lobby."),
+    status: z.enum(["RAN", "CANCELLED"]),
+    mode: z.enum(["SOLO", "COLAB"]),
+    composition: z.enum(["SAME", "MIXED"]),
+    slotGroups: z.array(slotGroupSchema),
+    ppCost: wholeNonNegativeNumber("PP cost").optional(),
+    maintenanceCost: wholeNonNegativeNumber("Maintenance cost").optional(),
+  })
+  .superRefine(validateEntrySlots);
 
 export const adminEditEntrySchema = z
   .object({
@@ -92,47 +114,12 @@ export const adminEditEntrySchema = z
     mode: z.enum(["SOLO", "COLAB"]),
     composition: z.enum(["SAME", "MIXED"]),
     slotGroups: z.array(slotGroupSchema),
+    ppCost: wholeNonNegativeNumber("PP cost").optional(),
+    maintenanceCost: wholeNonNegativeNumber("Maintenance cost").optional(),
     adminNote: z.string().trim().max(500).optional(),
     resolveRemarkId: z.string().min(1).optional(),
   })
-  .superRefine((data, ctx) => {
-    if (data.status === "CANCELLED") {
-      if (data.slotGroups.length > 0) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "Cancelled lobbies must not contain any slots.",
-          path: ["slotGroups"],
-        });
-      }
-      return;
-    }
-
-    if (data.slotGroups.length === 0) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "Enter at least one price and slot row.",
-        path: ["slotGroups"],
-      });
-      return;
-    }
-
-    if (data.composition === "SAME" && data.slotGroups.length !== 1) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "Same composition must have exactly one slot group.",
-        path: ["slotGroups"],
-      });
-    }
-
-    const totalSlots = data.slotGroups.reduce((sum, g) => sum + g.slots, 0);
-    if (totalSlots > MAX_SLOTS_PER_LOBBY) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: `Total slots cannot exceed ${MAX_SLOTS_PER_LOBBY} (got ${totalSlots}).`,
-        path: ["slotGroups"],
-      });
-    }
-  });
+  .superRefine(validateEntrySlots);
 
 export const remarkCreateSchema = z.object({
   entryId: z.string().min(1, "Entry ID is required."),
@@ -167,4 +154,5 @@ export const loginSchema = z.object({
 });
 
 export type EntryPayload = z.infer<typeof entryPayloadSchema>;
+export type AdminCreateEntryPayload = z.infer<typeof adminCreateEntrySchema>;
 export type AdminEditEntryPayload = z.infer<typeof adminEditEntrySchema>;

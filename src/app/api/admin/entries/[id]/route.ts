@@ -33,13 +33,20 @@ export async function PATCH(
       return NextResponse.json({ error: "Entry not found." }, { status: 404 });
     }
 
-    const { status, mode, slotGroups, adminNote, resolveRemarkId } =
-      parsed.data;
+    const {
+      status,
+      mode,
+      slotGroups,
+      ppCost,
+      maintenanceCost,
+      adminNote,
+      resolveRemarkId,
+    } = parsed.data;
     const normalizedComposition =
       status === "CANCELLED" || slotGroups.length <= 1 ? "SAME" : "MIXED";
 
-    // Keep the entry's snapshotted ppCost and maintenanceCost untouched
-    // so historical days always preserve the costs they were originally saved with.
+    // Only update ppCost / maintenanceCost on this specific entry if explicitly provided;
+    // all other existing entries keep the snapshotted costs they were saved with.
     const updated = await prisma.$transaction(async (tx) => {
       await tx.slotGroup.deleteMany({ where: { entryId: id } });
 
@@ -49,6 +56,8 @@ export async function PATCH(
           status,
           mode,
           composition: normalizedComposition,
+          ...(ppCost !== undefined ? { ppCost } : {}),
+          ...(maintenanceCost !== undefined ? { maintenanceCost } : {}),
           slotGroups:
             status === "RAN"
               ? {

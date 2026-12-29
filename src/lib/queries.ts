@@ -153,6 +153,9 @@ export interface AdminLobbyRow {
   label: string;
   sortOrder: number;
   typeName: string;
+  defaultPrice: number;
+  defaultPpCost: number;
+  defaultMaintenanceCost: number;
   entries: AdminEntryItem[];
 }
 
@@ -198,6 +201,9 @@ export async function getAdminDayData(date: string) {
       label: lobby.label,
       sortOrder: lobby.sortOrder,
       typeName: lobby.lobbyType.name,
+      defaultPrice: lobby.lobbyType.defaultPrice,
+      defaultPpCost: lobby.lobbyType.ppCost,
+      defaultMaintenanceCost: lobby.lobbyType.maintenanceCost,
       entries: lobbyEntries.map((entry) => {
         const calc = calculateEntryProfit({
           status: entry.status,
